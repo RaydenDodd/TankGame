@@ -1,3 +1,7 @@
+//Tyler provided the background title and instruction screens including the buttons and the tilemap with custom design assets
+//Rayden provded the tanks with the ablity to move around, 3d animations, controls,collison, and the ability to control and shoot the
+//turret where bullets have a smoke trail
+
 let tank;
 let enemyTanks = [];
 var shells = [];
@@ -130,6 +134,9 @@ function draw() {
       for (let i = 0; i < tilemap.length; i++) {
     tilemap[i].display();
   }
+        for (const currentTank of allTanks) {
+      currentTank.drawTurret();
+    }
   }
   
   if (!gameStart) {
@@ -448,8 +455,19 @@ class TankObj {
     rect(10, -10, 5, 20);
     rect(20, -10, 5, 20);
 
+    
+    
+    
+    pop();
+    
+  }
+    drawTurret() {
+          push();
+    translate(this.position.x, this.position.y);
+    rotate(this.rotation);
     //turret
     push();
+    
 
     translate(-6, -7.5 + map(this.angle, 0, PI, 0, 15));
     rotate(this.turretRotation - this.rotation);
@@ -462,7 +480,7 @@ class TankObj {
     fill(0, 0, 0, 100);
     rect(-7.5, -2.5, 15, 20);
     rect(-12.5, 2.5, 25, 10);
-    rect(-12.5, 5, 60, 5);
+    rect(-12.5, 5, 40, 5);
     pop();
 
     //middle of turret/gun
@@ -472,7 +490,7 @@ class TankObj {
     fill(this.colorSecond);
     rect(-7.5, -7.5, 15, 20);
     rect(-12.5, -2.5, 25, 10);
-    rect(-12.5, 0, 60, 5); //turret
+    rect(-12.5, 0, 40, 5); //turret
     pop();
 
     //top of turret
@@ -494,7 +512,7 @@ class TankObj {
     let turretCenterOffsetX = -6;
     let turretCenterOffsetY = -7.5 + map(this.angle, 0, PI, 0, 15);
     let barrelCenterOffsetY = 2.5 + map(this.turretAngle, 0, PI, 0, -5);
-    let turretExtension = 47.5;
+    let turretExtension = 27.5;
     let turretVerticalOffsetY = 0;
 
     if (this.turretAngle > HALF_PI) {
@@ -1049,7 +1067,13 @@ class enemyTankObj {
     rect(-15, -10, 5, 20);
     rect(10, -10, 5, 20);
     rect(20, -10, 5, 20);
-
+pop();
+    
+  }
+    drawTurret() {
+          push();
+    translate(this.position.x, this.position.y);
+    rotate(this.rotation);
     //turret
     push();
 
@@ -1064,7 +1088,7 @@ class enemyTankObj {
     fill(0, 0, 0, 100);
     rect(-7.5, -2.5, 15, 20);
     rect(-12.5, 2.5, 25, 10);
-    rect(-12.5, 5, 60, 5);
+    rect(-12.5, 5, 40, 5);
     pop();
 
     //middle of turret/gun
@@ -1074,7 +1098,7 @@ class enemyTankObj {
     fill(this.colorSecond);
     rect(-7.5, -7.5, 15, 20);
     rect(-12.5, -2.5, 25, 10);
-    rect(-12.5, 0, 60, 5); //turret
+    rect(-12.5, 0, 40, 5); //turret
     pop();
 
     //top of turret
@@ -1096,7 +1120,7 @@ class enemyTankObj {
     let turretCenterOffsetX = -6;
     let turretCenterOffsetY = -7.5 + map(this.angle, 0, PI, 0, 15);
     let barrelCenterOffsetY = 2.5 + map(this.turretAngle, 0, PI, 0, -5);
-    let turretExtension = 47.5;
+    let turretExtension = 27.5;
     let turretVerticalOffsetY = 0;
     if (this.turretAngle > HALF_PI) {
       var adjustment = this.turretAngle - HALF_PI;
