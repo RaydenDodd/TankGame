@@ -275,9 +275,9 @@ var tileObj = function (x, y, t) {
 };
 tileObj.prototype.display = function () {
   if (this.t == 0) {
-    image(assets[14], this.x, this.y, 70, 90);
+    image(assets[14], this.x+13, this.y, 47, 80);
   } else if (this.t == 1) {
-    image(assets[15], this.x, this.y, 70, 90);
+    image(assets[15], this.x+13, this.y, 47, 80);
   } else if (this.t == 2) {
     image(assets[16], this.x-15, this.y, 80, 80);
   }
