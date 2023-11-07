@@ -494,7 +494,7 @@ class TankObj {
     let turretCenterOffsetX = -6;
     let turretCenterOffsetY = -7.5 + map(this.angle, 0, PI, 0, 15);
     let barrelCenterOffsetY = 2.5 + map(this.turretAngle, 0, PI, 0, -5);
-    let turretExtension = 47.5;
+    let turretExtension = 27.5;
     let turretVerticalOffsetY = 0;
     let tankVerticalOffsetY = 0;
 
@@ -730,7 +730,7 @@ function drawTankTurret(thisTank){
     fill(0, 0, 0, 100);
     rect(-7.5, -2.5, 15, 20);
     rect(-12.5, 2.5, 25, 10);
-    rect(-12.5, 5, 60, 5);
+    rect(-12.5, 5, 40, 5);
     pop();
 
     //middle of turret/gun
@@ -740,7 +740,7 @@ function drawTankTurret(thisTank){
     fill(thisTank.colorSecond);
     rect(-7.5, -7.5, 15, 20);
     rect(-12.5, -2.5, 25, 10);
-    rect(-12.5, 0, 60, 5); //turret
+    rect(-12.5, 0, 40, 5); //turret
     pop();
 
     //top of turret
@@ -1035,7 +1035,7 @@ class enemyTankObj {
     translate(0, map(this.angle, 0, PI, 0, -20));
     slideForward(8, this.rotation, this.angle);
     fill(0, 0, 0, 100);
-    rect(-30, -5, 60, 30);
+    rect(-30, -5, 40, 30);
     pop();
 
     //shadow front and back of tank longer
@@ -1043,7 +1043,7 @@ class enemyTankObj {
     translate(0, map(this.angle, 0, PI, 0, -20));
     slideForward(12, this.rotation, this.angle);
     fill(0, 0, 0, 100);
-    rect(-30, 0, 60, 20);
+    rect(-30, 0, 40, 20);
     pop();
 
     //bottom shadow of threads shadow right and left
@@ -1156,7 +1156,7 @@ class enemyTankObj {
     let turretCenterOffsetX = -6;
     let turretCenterOffsetY = -7.5 + map(this.angle, 0, PI, 0, 15);
     let barrelCenterOffsetY = 2.5 + map(this.turretAngle, 0, PI, 0, -5);
-    let turretExtension = 47.5;
+    let turretExtension = 27.5;
     let turretVerticalOffsetY = 0;
     let tankVerticalOffsetY = 0;
 
@@ -1525,4 +1525,3 @@ function printCorners(corners) {
     }
   }
 }
-
