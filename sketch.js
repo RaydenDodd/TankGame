@@ -104,17 +104,24 @@ function draw() {
     //for testing i can stop drawing whenever
      const allObjects = [tank, ...enemyTanks, ...tilemap];
 
-    // Ensure tilemap objects have a y property for sorting if they don't already
-    for (const tile of tilemap) {
-      if (!tile.y) {
-        tile.y = tile.collY; // or however you determine the y-value for a tilemap object
-      }
-    }
 
     // Sort all objects based on the y-value in ascending order
     allObjects.sort((a, b) => a.position.y - b.position.y);
 
 
+        //draw shells
+    for (let i = 0; i < shells.length; i++) {
+      if (shells[i].fire === 1) {
+        shells[i].draw();
+        shells[i].move();
+        shells[i].checkCollision();
+      }
+      shells[i].updateParticles();
+      if (shells[i].kill === 1) {
+        shells.splice(i, 1);
+      }
+    }
+    
     // Draw all objects in the sorted array
     for (const obj of allObjects) {
       if (obj instanceof  TankObj || obj instanceof enemyTankObj) {
@@ -127,18 +134,8 @@ function draw() {
         obj.display();
       }
     }
-    //draw shells
-    for (let i = 0; i < shells.length; i++) {
-      if (shells[i].fire === 1) {
-        shells[i].draw();
-        shells[i].move();
-        shells[i].checkCollision();
-      }
-      shells[i].updateParticles();
-      if (shells[i].kill === 1) {
-        shells.splice(i, 1);
-      }
-    }
+    console.log( tank.bulletsFired)
+
 //       for (const currentTank of allTanks) {
 //     drawTankTurret(currentTank);
 // }
@@ -275,9 +272,9 @@ var tileObj = function (x, y, t) {
 };
 tileObj.prototype.display = function () {
   if (this.t == 0) {
-    image(assets[14], this.x+13, this.y, 47, 80);
+    image(assets[14], this.x, this.y, 70, 90);
   } else if (this.t == 1) {
-    image(assets[15], this.x+13, this.y, 47, 80);
+    image(assets[15], this.x, this.y, 70, 90);
   } else if (this.t == 2) {
     image(assets[16], this.x-15, this.y, 80, 80);
   }
@@ -494,7 +491,7 @@ class TankObj {
     let turretCenterOffsetX = -6;
     let turretCenterOffsetY = -7.5 + map(this.angle, 0, PI, 0, 15);
     let barrelCenterOffsetY = 2.5 + map(this.turretAngle, 0, PI, 0, -5);
-    let turretExtension = 27.5;
+    let turretExtension = 47.5;
     let turretVerticalOffsetY = 0;
     let tankVerticalOffsetY = 0;
 
@@ -730,7 +727,7 @@ function drawTankTurret(thisTank){
     fill(0, 0, 0, 100);
     rect(-7.5, -2.5, 15, 20);
     rect(-12.5, 2.5, 25, 10);
-    rect(-12.5, 5, 40, 5);
+    rect(-12.5, 5, 60, 5);
     pop();
 
     //middle of turret/gun
@@ -740,7 +737,7 @@ function drawTankTurret(thisTank){
     fill(thisTank.colorSecond);
     rect(-7.5, -7.5, 15, 20);
     rect(-12.5, -2.5, 25, 10);
-    rect(-12.5, 0, 40, 5); //turret
+    rect(-12.5, 0, 60, 5); //turret
     pop();
 
     //top of turret
@@ -780,6 +777,7 @@ class shellObj {
     this.size = 5;
     this.fire = 1;
     this.currFrame = frameCount;
+    this.ricochet = 0;
     this.particles = []; //its  exhuast
   }
 
@@ -810,6 +808,7 @@ class shellObj {
     this.position.add(this.velocity);
   }
   checkCollision() {
+    const thisCorners = this.getCornerPoints();
     if (
       this.position.y < 0 - this.size ||
       this.position.y > height + this.size ||
@@ -819,14 +818,16 @@ class shellObj {
       //shells.splice(shells.indexOf(this), 1);
       this.fire = 0;
       tank.bulletsFired -= 1;
+      return;
     }
     // Function to check for collision with the tank
     for (let i = 0; i < enemyTanks.length; i++) {
       
-      if (this.hits(enemyTanks[i])) {
+      if (this.hits(enemyTanks[i],thisCorners).length > 0) {
         console.log("HIT TANK");
       //this.fire = 0;
       //tank.bulletsFired -= 1;
+       // return;
       }
     }
         // Function to check for collision with the tank
@@ -840,66 +841,141 @@ class shellObj {
           ) <
           5 + 20 + 5 //width of bullet width of tile width + gap
         ) {
-      if (this.hits(tilemap[i])) {
-        console.log("HIT tile");
-      //this.fire = 0;
-      //tank.bulletsFired -= 1;
-      }
-      }
+        var edges = this.hits(tilemap[i],thisCorners)
+      if (edges.length > 0) {
+        if(this.ricochet >= 1){
+          this.createExplosion();
+          this.fire = 0;
+          tank.bulletsFired -= 1;
+          return;
+        }else{
+         const intersectingEdges = new Set();
+  
+    // Store intersecting edge pairs as sorted, concatenated strings in a Set
+    for (const index of edges) {
+      const sortedEdge = index.slice().sort(); // Sort the edge pair
+      intersectingEdges.add(sortedEdge.join()); // Store edge as a string for comparison
     }
-  }
-  hits(tank) {
-    const tankCorners = tank.getCornerPoints();
 
-    //check all sides of shell this way it is more accurate on when the two collide
-    const bulletFrontX = this.position.x + (this.size / 2) * cos(this.angle);
-    const bulletFrontY = this.position.y + (this.size / 2) * sin(this.angle);
-    const bulletBackX = this.position.x - (this.size / 2) * cos(this.angle);
-    const bulletBackY = this.position.y - (this.size / 2) * sin(this.angle);
-    const bulletRightX = this.position.x + (this.size / 2) * sin(this.angle);
-    const bulletRightY = this.position.y - (this.size / 2) * cos(this.angle);
-    const bulletLeftX = this.position.x - (this.size / 2) * sin(this.angle);
-    const bulletLeftY = this.position.y + (this.size / 2) * cos(this.angle);
-    //go through all corners of the tank to check fo collision
-    for (let i = 0; i < tankCorners.length; i++) {
-      let trueCounter = 0;
-      let tankCorner = tankCorners[i];
-      for (let index = 0; index < tankCorner.length; index++) {
-        const corner = tankCorner[index];
-        const nextCorner = tankCorner[(index + 1) % tankCorner.length];
-        const edgeVector = p5.Vector.sub(nextCorner, corner);
-        const normalVector = createVector(
-          edgeVector.y,
-          -edgeVector.x
-        ).normalize();
-        const bulletFrontVector = createVector(bulletFrontX, bulletFrontY).sub(
-          corner
-        );
-        const bulletBackVector = createVector(bulletBackX, bulletBackY).sub(
-          corner
-        );
-        const bulletRightVector = createVector(bulletRightX, bulletRightY).sub(
-          corner
-        );
-        const bulletLeftVector = createVector(bulletLeftX, bulletLeftY).sub(
-          corner
-        );
+// Check if edge 0,3 or 3,0 is present HITS SIDE
+if (intersectingEdges.has([0, 3].sort().join()) || intersectingEdges.has([1, 2].sort().join())) {
+  this.velocity.x *= -1;
+  // Reflect the angle for a side hit
+  this.angle = this.velocity.heading();
+  this.ricochet += 1;
+}
 
-        if (
-          p5.Vector.dot(normalVector, bulletFrontVector) < 0 ||
-          p5.Vector.dot(normalVector, bulletBackVector) < 0 ||
-          p5.Vector.dot(normalVector, bulletRightVector) < 0 ||
-          p5.Vector.dot(normalVector, bulletLeftVector) < 0
-        ) {
-          trueCounter += 1; //if all corners are violated then there was a detection
+// Check if edge 0,1 or 2,3 is present hits TOP or BOTTOM
+if (intersectingEdges.has([0, 1].sort().join()) || intersectingEdges.has([2, 3].sort().join())) {
+  this.velocity.y *= -1;
+  // Reflect the angle for a top/bottom hit
+  this.angle = this.velocity.heading();
+  this.ricochet += 1;
+}
         }
       }
-      if (trueCounter === tankCorner.length) {
-        return true;
       }
     }
-    return false;
   }
+  hits(tank, thisCorners) {
+  const otherTankBoxs = tank.getCornerPoints();
+  const intersectingEdges = [];
+ // var thisBox = thisCorners;
+    
+  for (const thisBox of thisCorners) { //for now only look at bottom box this is because the whole 3d illsion stuff should be able to go behind the top like if it was behind the tank kinda like the drawing the box illsiuon
+  for (let j = 0; j < thisBox.length; j++) {
+    const thisCorner = thisBox[j];
+    const nextThisCorner = thisBox[(j + 1) % thisBox.length];
+
+    for (const otherBox of otherTankBoxs) { //for now only look at collision with bottom box
+    for (let index = 0; index < otherBox.length; index++) {
+      const corner = otherBox[index];
+      const nextCorner = otherBox[(index + 1) % otherBox.length];
+      if (lineIntersect(thisCorner, nextThisCorner, corner, nextCorner)) {
+        intersectingEdges.push([index, (index + 1) % otherBox.length]);
+        //console.log("count me")
+        
+      }
+      
+    }
+    }
+  }
+  }
+  return intersectingEdges;
+}
+  
+   // Function to calculate the shell's corner points after rotation, including the tip
+  getCornerPoints() {
+    const cosA = cos(this.angle);
+    const sinA = sin(this.angle);
+    
+    // Calculate the half-width and half-height offsets for the main body
+    const bodyHalfWidth = this.size / 2;
+    const bodyHalfHeight = this.size / 2; // For a square bullet, width and height are the same
+
+    // Calculate the corners of the shell's main body
+    const bodyCorners = [
+      createVector(
+        this.position.x + cosA * bodyHalfWidth - sinA * bodyHalfHeight,
+        this.position.y + sinA * bodyHalfWidth + cosA * bodyHalfHeight
+      ),
+      createVector(
+        this.position.x - cosA * bodyHalfWidth - sinA * bodyHalfHeight,
+        this.position.y - sinA * bodyHalfWidth + cosA * bodyHalfHeight
+      ),
+      createVector(
+        this.position.x - cosA * bodyHalfWidth + sinA * bodyHalfHeight,
+        this.position.y - sinA * bodyHalfWidth - cosA * bodyHalfHeight
+      ),
+      createVector(
+        this.position.x + cosA * bodyHalfWidth + sinA * bodyHalfHeight,
+        this.position.y + sinA * bodyHalfWidth - cosA * bodyHalfHeight
+      )
+    ];
+const tipCorners = [
+  createVector(
+        this.position.x + cosA * (-1) - sinA * (-1.25),
+        this.position.y + sinA * (-1) + cosA * (-1.25)
+  ),
+  createVector(
+        this.position.x + cosA * (-1+this.size) - sinA * (-1.25),
+        this.position.y + sinA * (-1+ this.size) + cosA * (-1.25)
+  ),
+  createVector(
+        this.position.x + cosA * (-1+this.size) - sinA * (-1.25+this.size / 2),
+        this.position.y + sinA * (-1+ this.size) + cosA * (-1.25+this.size / 2)
+  ),
+  createVector(
+        this.position.x + cosA * (-1) - sinA * (-1.25+this.size / 2),
+        this.position.y + sinA * (-1) + cosA * (-1.25+this.size / 2)
+  )
+];
+    
+    const corners = [bodyCorners, tipCorners];
+    //printCorners(corners);
+    // Return the corners array containing both the body and tip corners
+    return corners;
+  }
+
+createExplosion() {
+    // Add particles to simulate an explosion
+    const explosionParticleCount = 50; // Number of particles in the explosion
+    for (let i = 0; i < explosionParticleCount; i++) {
+        const angle = random(TWO_PI); // Random angle for each particle
+        const speed = random(1, 3); // Random speed for each particle
+        const velocity = p5.Vector.fromAngle(angle).mult(speed);
+        this.particles.push(
+          new particleObj(
+            this.position.x,
+            this.position.y,
+            random(-0.1, -0.3),
+            40,
+            random(PI*2)
+          )
+        );
+    }
+}
+
   updateParticles() {
     this.back = this.velocity.copy();
     this.back.normalize();
@@ -924,6 +1000,7 @@ class shellObj {
       this.currFrame = frameCount;
     }
     for (let i = this.particles.length - 1; i >= 0; i--) {
+      //console.log(this.particles)
       const particle = this.particles[i];
       if (particle.timeLeft > 0) {
         particle.draw();
@@ -1035,7 +1112,7 @@ class enemyTankObj {
     translate(0, map(this.angle, 0, PI, 0, -20));
     slideForward(8, this.rotation, this.angle);
     fill(0, 0, 0, 100);
-    rect(-30, -5, 40, 30);
+    rect(-30, -5, 60, 30);
     pop();
 
     //shadow front and back of tank longer
@@ -1043,7 +1120,7 @@ class enemyTankObj {
     translate(0, map(this.angle, 0, PI, 0, -20));
     slideForward(12, this.rotation, this.angle);
     fill(0, 0, 0, 100);
-    rect(-30, 0, 40, 20);
+    rect(-30, 0, 60, 20);
     pop();
 
     //bottom shadow of threads shadow right and left
@@ -1156,7 +1233,7 @@ class enemyTankObj {
     let turretCenterOffsetX = -6;
     let turretCenterOffsetY = -7.5 + map(this.angle, 0, PI, 0, 15);
     let barrelCenterOffsetY = 2.5 + map(this.turretAngle, 0, PI, 0, -5);
-    let turretExtension = 27.5;
+    let turretExtension = 47.5;
     let turretVerticalOffsetY = 0;
     let tankVerticalOffsetY = 0;
 
@@ -1510,7 +1587,7 @@ function printCorners(corners) {
   for (let i = 0; i < corners.length; i++) { // Loop through each set of corners
     for (let j = 0; j < corners[i].length; j++) { // Loop through each corner in the set
       // Draw an ellipse for each corner point
-      ellipse(corners[i][j].x, corners[i][j].y, 3, 3);
+      ellipse(corners[i][j].x, corners[i][j].y, 1, 1);
       
       // Calculate the index of the next corner in the set for drawing lines
       const nextIndex = (j + 1) % corners[i].length;
@@ -1525,3 +1602,4 @@ function printCorners(corners) {
     }
   }
 }
+
