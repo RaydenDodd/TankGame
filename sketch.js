@@ -19,6 +19,9 @@ var tilemap = [];
 var bombs = [];
 var explosions = [];
 var tilemapChanged = false;
+var level = 1;
+var lives = 3;
+var rockets = true;
 var walls = [];
 function preload() {
   assets.push(loadImage("TitleText.png")); //0
@@ -40,6 +43,8 @@ function preload() {
   assets.push(loadImage("Cactus.png")); //16
   assets.push(loadImage("BombLit.png")); //17
   assets.push(loadImage("BombUnlit.png")); //18
+  assets.push(loadImage("Overlay.png")); //19
+
 }
 
 var tilemap1 = [
@@ -63,6 +68,73 @@ var tilemap1 = [
   " w               w",
   " wwwwwwwwwwwwwwwww",
 ];
+
+var tilemap2 = [
+  "",
+  " wwwwwwwwwwwwwwwww",
+  " w               w",
+  "cw               w",
+  " w               w",
+  " w               w ",
+  " w     wwww      w",
+  " w   wwwwwwww    w",
+  " w               w",
+  " w               w",
+  " w             e w",
+  " w               w",
+  " w   wwwwwwww    w",
+  " w               w",
+  " w               w",
+  " w               w",
+  " w  p            w c",
+  " w               w",
+  " wwwwwwwwwwwwwwwww",
+];
+
+var tilemap3 = [
+  "",
+  " wwwwwwwwwwwwwwwww",
+  " w   w       w   w",
+  " w  ew       w  ew",
+  " w  ww       ww  w",
+  " w               w c",
+  " w               w",
+  " w               w",
+  " w               w",
+  " w               w",
+  " w               w",
+  " w               w",
+  " w               w",
+  " w               w",
+  "cwbbbbbbbbbbbbbbbw",
+  " w               w",
+  " w               w",
+  " w   p           w",
+  " wwwwwwwwwwwwwwwww",
+];
+
+var tilemap10 = [
+  "",
+  " wwwwwwwwwwwwwwwww",
+  " w               w",
+  " w           e   w",
+  " w               w",
+  " w    e          w c",
+  " w      e    e   w",
+  " w  e            w",
+  " w           e   w",
+  " w        e      w",
+  " w               w",
+  " w  e      e     w",
+  " w      e        w",
+  " w           e   w",
+  "cw               w",
+  " w      e        w",
+  " w               w",
+  " w   p           w",
+  " wwwwwwwwwwwwwwwww",
+];
+
 //key and mouse controls
 let keys = {}; // Object to store key states
 
@@ -167,6 +239,16 @@ function draw() {
       //     for (let i = 0; i < tilemap.length; i++) {
       //   tilemap[i].display();
       // }
+      
+      image(assets[19],0,0,width,height); 
+        fill(235, 172, 0);
+    stroke(0);
+    textSize(25);
+
+    text(level, 355, 573);
+      text(lives, 540, 574);
+ 
+    
     }
   }
   //HANDLE THIS
@@ -1115,13 +1197,20 @@ class shellObj {
 
     //draw shell
     fill(0);
+    if(rockets){
+     fill(255); 
+    }
     rect(-this.size / 2, -this.size / 2, this.size, this.size);
     rect(-1, -1.25, this.size, this.size / 2);
     fill(255);
     pop();
   }
   move() {
+
     this.position.add(this.velocity);
+    if(rockets){
+           this.position.add(this.velocity) * .5;
+    }
   }
   checkCollision() {
     const thisCorners = this.getCornerPoints();
@@ -1339,6 +1428,25 @@ class shellObj {
       this.currFrame < frameCount - 3
     ) {
       for (let i = 0; i < 1; i++) {
+        if(rockets)
+      
+        {
+          for(let j = 0; j < 1; j++){
+                  this.particles.push(
+          new particleObj(
+            random(this.back.x - 2, this.back.x + 2),
+            random(this.back.y - 2, this.back.y + 2),
+            random(-0.1, -0.5),
+            40,
+            this.angle,
+            true
+          )
+        );
+          }
+          
+          
+        }
+        else{
         this.particles.push(
           new particleObj(
             random(this.back.x - 2, this.back.x + 2),
@@ -1348,6 +1456,7 @@ class shellObj {
             this.angle
           )
         );
+        }
       }
       this.currFrame = frameCount;
     }
@@ -1371,16 +1480,22 @@ class shellObj {
 } // bulletObj
 
 class particleObj {
-  constructor(x, y, speed, time, angle) {
+  constructor(x, y, speed, time, angle,flame=false) {
     this.position = new p5.Vector(x, y);
     this.velocity = p5.Vector.fromAngle(angle);
     this.velocity.mult(speed);
     this.size = random(4, 5); //size
+    if(flame){
+       this.size*=2; 
+    }
     // this.position.y -= 13 - this.size;
     this.c1 = monteCarlo();
     this.timeLeft = time;
     this.originalTime = time; //store this for maps
     this.angle = angle;
+    this.flame = flame;
+
+
   }
 
   move() {
@@ -1393,12 +1508,25 @@ class particleObj {
     translate(this.position.x, this.position.y);
     rotate(this.angle + HALF_PI);
     noStroke();
-    fill(
+
+    if(this.flame){
+          fill(
+      this.c1 ,
+      this.c1-100 ,
+      0,
+      map(this.timeLeft, 0, this.originalTime, 0, 150)
+    );
+      console.log("here!")
+    }
+    else{
+          fill(
       this.c1 - 100,
       this.c1 - 100,
       this.c1 - 100,
       map(this.timeLeft, 0, this.originalTime, 0, 150)
     );
+      
+    }
 
     ellipse(0, 0, this.size, this.size * 2);
     pop();
