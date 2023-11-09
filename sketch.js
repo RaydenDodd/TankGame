@@ -849,78 +849,80 @@ class TankObj {
   }
 
   move() {
-    if (keys[32] && bombDrop && this.bombsAllowed > 0) {
-      bombs.push(new bombObj(this.position.x, this.position.y));
-      bombDrop = false;
-      this.bombsAllowed -= 1;
-    }
-    //WASD keys not arrows
-    if (keys[68] && this.moveRight) {
-      //D
-      this.rotation += oneDegree * this.speed; // Rotate right
-    }
-    if (keys[65] && this.moveLeft) {
-      //A
-      this.rotation -= oneDegree * this.speed; // Rotate left
-    }
-    if (keys[68] && keys[65] && this.moveRight && this.moveLeft) {
-      this.rotation -= oneDegree * this.speed * 2; // Rotate left
-    }
-    // Calculate intended direction based on key presses
-    let intendedDirection = 0; // No movement by default
-    if (keys[87] && this.moveForward) {
-      // W key for forward
-      intendedDirection = 1;
-    } else if (keys[83] && this.moveBackward) {
-      // S key for backward
-      intendedDirection = -1;
-    }
+    if (gameStart < frameCount) {
+      if (keys[32] && bombDrop && this.bombsAllowed > 0) {
+        bombs.push(new bombObj(this.position.x, this.position.y));
+        bombDrop = false;
+        this.bombsAllowed -= 1;
+      }
+      //WASD keys not arrows
+      if (keys[68] && this.moveRight) {
+        //D
+        this.rotation += oneDegree * this.speed; // Rotate right
+      }
+      if (keys[65] && this.moveLeft) {
+        //A
+        this.rotation -= oneDegree * this.speed; // Rotate left
+      }
+      if (keys[68] && keys[65] && this.moveRight && this.moveLeft) {
+        this.rotation -= oneDegree * this.speed * 2; // Rotate left
+      }
+      // Calculate intended direction based on key presses
+      let intendedDirection = 0; // No movement by default
+      if (keys[87] && this.moveForward) {
+        // W key for forward
+        intendedDirection = 1;
+      } else if (keys[83] && this.moveBackward) {
+        // S key for backward
+        intendedDirection = -1;
+      }
 
-    // Apply intended movement to velocity
-    if (intendedDirection !== 0) {
-      this.velocity.x +=
-        cos(this.rotation) * ((this.speed / 2) * intendedDirection); // Update the X component of velocity
-      this.velocity.y +=
-        sin(this.rotation) * ((this.speed / 2) * intendedDirection); // Update the Y component of velocityd
-      this.moving = 1;
-    } else {
-      // No key is pressed, but don't set velocity to 0 immediately due to friction
-      this.moving = 0;
+      // Apply intended movement to velocity
+      if (intendedDirection !== 0) {
+        this.velocity.x +=
+          cos(this.rotation) * ((this.speed / 2) * intendedDirection); // Update the X component of velocity
+        this.velocity.y +=
+          sin(this.rotation) * ((this.speed / 2) * intendedDirection); // Update the Y component of velocityd
+        this.moving = 1;
+      } else {
+        // No key is pressed, but don't set velocity to 0 immediately due to friction
+        this.moving = 0;
+      }
+
+      // Apply friction to the velocity
+      this.velocity.mult(0.7); // Apply friction to slow down the tank
+
+      this.checkCollisionWalls();
+
+      // //console.log("after",this.moving)
+      //determin if moving thus move tracks
+      if (this.moving === 1 && this.currentFrame < frameCount - 10) {
+        this.trackPosition *= -1;
+        this.currentFrame = frameCount;
+      }
+
+      //Handle angle needed for 3d parts of tank
+      //take the rotation of the tank and map it to (-180,180)
+      var temp = abs(this.rotation) % (2 * PI);
+      if (temp >= PI) {
+        this.angle = temp - 2 * PI;
+      } else if (temp < -PI) {
+        this.angle = temp + 2 * PI;
+      } else {
+        this.angle = temp;
+      }
+      this.angle = abs(this.angle);
+
+      //calculate turretPosition
+      this.turret.set(mouseX - this.position.x, mouseY - this.position.y);
+      this.turretRotation = this.turret.heading();
+      this.turretAngle = abs(this.turretRotation); // angle needed for 3d parts
+      const { endX, endY } = this.calculateTurretEndPosition();
+      this.barrelEndPosition.set(endX, endY);
+
+      // Update velocity and position
+      this.position.add(this.velocity);
     }
-
-    // Apply friction to the velocity
-    this.velocity.mult(0.7); // Apply friction to slow down the tank
-
-    this.checkCollisionWalls();
-
-    // //console.log("after",this.moving)
-    //determin if moving thus move tracks
-    if (this.moving === 1 && this.currentFrame < frameCount - 10) {
-      this.trackPosition *= -1;
-      this.currentFrame = frameCount;
-    }
-
-    //Handle angle needed for 3d parts of tank
-    //take the rotation of the tank and map it to (-180,180)
-    var temp = abs(this.rotation) % (2 * PI);
-    if (temp >= PI) {
-      this.angle = temp - 2 * PI;
-    } else if (temp < -PI) {
-      this.angle = temp + 2 * PI;
-    } else {
-      this.angle = temp;
-    }
-    this.angle = abs(this.angle);
-
-    //calculate turretPosition
-    this.turret.set(mouseX - this.position.x, mouseY - this.position.y);
-    this.turretRotation = this.turret.heading();
-    this.turretAngle = abs(this.turretRotation); // angle needed for 3d parts
-    const { endX, endY } = this.calculateTurretEndPosition();
-    this.barrelEndPosition.set(endX, endY);
-
-    // Update velocity and position
-    this.position.add(this.velocity);
   }
   //rocket shooting
   checkFire() {
