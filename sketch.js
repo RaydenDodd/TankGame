@@ -2,6 +2,7 @@ let tank;
 let enemyTanks = [];
 var shells = [];
 let shoot = false;
+var bombDrop = false;
 let currFrameCount;
 var bulletIndex = 0;
 var stop = false;
@@ -15,6 +16,9 @@ var gameStart = false;
 var tileMapInit = false;
 var tilemap = [];
 var bombs = [];
+var explosions = [];
+var tilemapChanged = false;
+var walls = [];
 function preload() {
   assets.push(loadImage("TitleText.png")); //0
   assets.push(loadImage("StartGameButton.png")); //1
@@ -63,6 +67,9 @@ let keys = {}; // Object to store key states
 
 function keyPressed() {
   keys[keyCode] = true;
+  if (keyCode === 32 && !bombDrop) { 
+    bombDrop = true;
+  }
 }
 
 function keyReleased() {
@@ -77,6 +84,12 @@ function mouseReleased() {
   shoot = false;
 }
 
+
+
+
+
+
+
 function setup() {
   createCanvas(800, 600);
   angleMode(RADIANS);
@@ -87,7 +100,7 @@ function setup() {
   oneDegree = PI / 180;
   currFrameCount = frameCount;
   //dframeRate(1);
-  shells.push(new shellObj(334, 300, radians(180))); //spanwing ths in for testing
+  //shells.push(new shellObj(334, 300, radians(180))); //spanwing ths in for testing
 }
 function draw() {
   loadBackground();
@@ -96,15 +109,14 @@ function draw() {
   if (!tileMapInit) {
     initializeTileMap();
   }
+  if (tilemapChanged) { //if stuff explodes need to recalulate walls
+    walls = findWalls(tilemap); // Regenerate walls
+    tilemapChanged = false; // Reset the flag
+  }
 
   if (!stop) {
-    
       for (let i = 0; i < bombs.length; i++) {
     bombs[i].display();
-    if(bombs[i].explodeTime < frameCount){
-       //boom
-      bombs.splice(i,1);
-    }
   }
     //for testing i can stop drawing whenever
     const allObjects = [tank, ...enemyTanks, ...tilemap];
@@ -139,7 +151,21 @@ function draw() {
         obj.display();
       }
     }
-    console.log( tank.bulletsFired)
+    
+  for (let wall of walls) {
+   //wall.draw(); //DEBUGGIN OF WALLS THEN TURN  ON
+  }
+    
+        //draw explosions ontop of everyting 
+    for (var i = 0; i < explosions.length; i++) {
+      explosions[i].draw();
+          if(explosions[i].explodeTime < frameCount){
+       //boom
+      explosions.splice(i,1);
+    }
+    }
+   // //console.log(walls.length)
+    ////console.log( tank.bulletsFired)
 
 //       for (const currentTank of allTanks) {
 //     drawTankTurret(currentTank);
@@ -255,6 +281,7 @@ function initializeTileMap(num) {
     }
   }
   tileMapInit = true;
+  walls = findWalls(tilemap);
 }
 
 var tileObj = function (x, y, t) {
@@ -299,9 +326,122 @@ tileObj.prototype.getCornerPoints = function () {
       createVector(this.collX, this.collY + this.collDeltaY),
     ],
   ];
-  printCorners(corners);
+  printCorners(corners); //DEBUG where is the tile 
   return corners;
 };
+
+// Function to mark the tilemap as changed
+function markTilemapAsChanged() {
+  tilemapChanged = true;
+}
+
+class WallObj {
+  constructor(tiles) {
+    this.tiles = tiles; // Array of tileObjs that make up this wall
+   this.minX = Math.min(...tiles.flatMap(tile => tile.getCornerPoints().map(vector => vector[0].x)));
+    this.maxX = Math.max(...tiles.flatMap(tile => tile.getCornerPoints().map(vector => vector[1].x)));
+    this.minY = Math.min(...tiles.flatMap(tile => tile.getCornerPoints().map(vector => vector[0].y)));
+    this.maxY = Math.max(...tiles.flatMap(tile => tile.getCornerPoints().map(vector => vector[2].y)));
+    // More properties can be added as needed, like a collision rectangle
+  }
+  
+  getCornerPoints() {
+    // Assuming all tiles are the same size, and using the min and max values
+    // to calculate the wall's bounding corners
+    const corners = [[
+      createVector(this.minX, this.minY), 
+      createVector(this.maxX, this.minY), 
+      createVector(this.maxX, this.maxY), 
+      createVector(this.minX, this.maxY)
+    ]];
+    // printCorners(corners); // Use this for debugging if needed
+    return corners;
+  }
+
+  draw() {
+    // Draw the wall by connecting its corners
+    const corners = this.getCornerPoints()[0];
+    fill(255,255,255,100);
+    beginShape();
+    for (let corner of corners) {
+      vertex(corner.x, corner.y);
+    }
+    endShape(CLOSE); // Use CLOSE to close the shape (connect the last point to the first)
+  }
+}
+
+// Function to find walls
+function findWalls(tilemap) {
+  //console.log(tilemap)
+  let walls = [];
+  let visited = new Set();
+
+  // Check if the given tile is a wall and hasn't been visited
+function isWallTile(tile) {
+  return (tile.t === 0 || tile.t === 1) && !visited.has(tile);
+}
+
+function exploreHorizontalCluster(tile, cluster) {
+  const horizontalDirections = [
+    { dx: -1, dy: 0 }, { dx: 1, dy: 0 }
+  ];
+
+  horizontalDirections.forEach(dir => {
+    const nextX = tile.collX + (dir.dx * tile.collDeltaX);
+    const nextY = tile.collY;  // Y stays the same for horizontal exploration
+
+    const nextTile = tilemap.find(t => t.collX === nextX && t.collY === nextY);
+    if (nextTile && isWallTile(nextTile) && !cluster.includes(nextTile)) {
+      visited.add(nextTile);
+      cluster.push(nextTile);
+      exploreHorizontalCluster(nextTile, cluster);
+    }
+  });
+}
+
+function exploreVerticalCluster(tile, cluster) {
+  const verticalDirections = [
+    { dx: 0, dy: -1 }, { dx: 0, dy: 1 }
+  ];
+
+  verticalDirections.forEach(dir => {
+    const nextX = tile.collX;  // X stays the same for vertical exploration
+    const nextY = tile.collY + (dir.dy * tile.collDeltaY);
+
+    const nextTile = tilemap.find(t => t.collX === nextX && t.collY === nextY);
+    if (nextTile && isWallTile(nextTile) && !cluster.includes(nextTile)) {
+      visited.add(nextTile);
+      cluster.push(nextTile);
+      exploreVerticalCluster(nextTile, cluster);
+    }
+  });
+}
+
+// In your main function where you iterate over each tile
+tilemap.forEach(tile => {
+  if (isWallTile(tile)) {
+    let horizontalCluster = [tile];
+    let verticalCluster = [tile];
+    visited.add(tile);
+    exploreHorizontalCluster(tile, horizontalCluster);
+    exploreVerticalCluster(tile, verticalCluster);
+    // Ensure that clusters are not empty and do not just contain the starting tile
+    if (horizontalCluster.length > 1) {
+      walls.push(new WallObj(horizontalCluster));
+    }
+    if (verticalCluster.length > 1) {
+      walls.push(new WallObj(verticalCluster));
+    }
+  }
+});
+
+return walls;
+}
+
+
+
+
+
 
 class TankObj {
   constructor(x, y) {
@@ -328,6 +468,7 @@ class TankObj {
 
     //bullet firing
     this.bulletsFired = 0;
+    this.bombsAllowed = 5;
 
     this.currentFrame = frameCount;
     this.colorMain = color(169, 188, 191);
@@ -492,8 +633,8 @@ class TankObj {
     } else {
       tankVerticalOffsetY = map(this.angle, 0, HALF_PI, 0, -3.5);
     }
-    // console.log("this.angle", degrees(this.angle))
-    // console.log("tankVerticalOffsetY", tankVerticalOffsetY)
+    // //console.log("this.angle", degrees(this.angle))
+    // //console.log("tankVerticalOffsetY", tankVerticalOffsetY)
     //turretCenterOffsetY = turretCenterOffsetY + tankVerticalOffsetY;
     let endX =
       this.position.x +
@@ -568,15 +709,17 @@ class TankObj {
     // Combine cornersBottom and cornersTop into a single 2D array called corners
     const corners = [cornersBottom, cornersTop];
 
-    printCorners(corners); //turn this on or off to show bounding box
+    //printCorners(corners); //turn this on or off to show bounding box
 
     // Return the corners array
     return corners;
   }
 
   move() {
-    if (keys[32]) {
+    if (keys[32]&& bombDrop && this.bombsAllowed > 0) {
       bombs.push(new bombObj(this.position.x, this.position.y));
+      bombDrop = false;
+      this.bombsAllowed -= 1;
     }
     //WASD keys not arrows
     if (keys[68] && this.moveRight) {
@@ -590,24 +733,34 @@ class TankObj {
     if (keys[68] && keys[65] && this.moveRight && this.moveLeft) {
       this.rotation -= oneDegree * this.speed * 2; // Rotate left
     }
-    if (keys[87] && this.moveForward) {
-      //W
-      // Move forward
-      this.velocity.set(cos(this.rotation), sin(this.rotation));
-      this.velocity.mult(this.speed);
-      this.moving = 1;
-    } else if (keys[83] && this.moveBackward) {
-      // S
-      // Move backward
-      this.velocity.set(cos(this.rotation + PI), sin(this.rotation + PI));
-      this.velocity.mult(this.speed);
-      this.moving = 1;
-    } else {
-      // Stop moving when neither W nor S is pressed
-      this.velocity.set(0, 0);
-      this.moving = 0;
-    }
+   // Calculate intended direction based on key presses
+let intendedDirection = 0; // No movement by default
+if (keys[87]  && this.moveForward) { // W key for forward
+  intendedDirection = 1;
+} else if (keys[83] && this.moveBackward) { // S key for backward
+  intendedDirection = -1;
+}
+    
+// Apply intended movement to velocity
+if (intendedDirection !== 0) {
+  this.velocity.x += cos(this.rotation) * (this.speed/2 * intendedDirection); // Update the X component of velocity
+  this.velocity.y += sin(this.rotation) * (this.speed/2 * intendedDirection); // Update the Y component of velocityd
+  this.moving = 1;
+} else {
+  // No key is pressed, but don't set velocity to 0 immediately due to friction
+  this.moving = 0;
+}
 
+// Apply friction to the velocity
+this.velocity.mult(0.7); // Apply friction to slow down the tank
+
+    
+    
+    
+    
+this.checkCollisionWalls();
+
+     // //console.log("after",this.moving)
     //determin if moving thus move tracks
     if (this.moving === 1 && this.currentFrame < frameCount - 10) {
       this.trackPosition *= -1;
@@ -668,29 +821,50 @@ class TankObj {
         30 + 30 + 10 //width +width +gap
       ) {
         checkCollisionWithTank(this, enemyTank);
-      }
-    }
-
-    //collsion with other walls
-    for (const object of tilemap) {
-      if (
-        dist(
-          object.collX + object.collDeltaX / 2,
-          object.collY + object.collDeltaY / 2,
-          this.position.x,
-          this.position.y
-        ) <
-        30 + 20 + 10
-      ) {
-        checkCollisionWithTank(this, object);
+        
+        //this.velocity *= 0.2;
       }
     }
     if (!this.foundCollision) {
+      
       this.moveForward = true;
       this.moveRight = true;
       this.moveBackward = true;
       this.moveLeft = true;
     }
+  }
+  checkCollisionWalls(){
+         // console.log(object)
+        //checkCollisionWithTank(this, object);
+        let collision = checkCollisionWithObject(this, walls);
+if (collision.found) {
+  ////console.log("found")
+  ////console.log("before",this.moving)
+  this.moving = 0;
+   ////console.log(collision.normal.copy())
+  //this.foundCollision = true;
+////console.log(this.velocity.copy())
+  let normal = collision.normal.copy(); // Collision normal vector
+  // //console.log(normal.copy())
+let overlapCorrection = collision.normal.copy();
+  // Calculate the "sliding" velocity component along the wall
+  let dot = this.velocity.dot(normal);
+  ////console.log(dot)
+  let slideVelocity = this.velocity.copy().sub(normal.mult(dot));
+////console.log(slideVelocity.copy())
+  // Calculate a slight bounce back by reflecting the velocity and scaling it down
+  let bounceBackVelocity = normal.mult(-2 * dot).mult(0.1);
+////console.log(bounceBackVelocity.copy())
+  // Apply the sliding effect with a slight bounce back
+  this.velocity.set(slideVelocity.add(bounceBackVelocity));
+  ////console.log(this.velocity.copy())
+   if (keys[65] || keys[68]) {
+  this.position.sub(overlapCorrection);
+   }
+  // Adjust the position so the tank is not overlapping the wall
+this.position.add(this.velocity);
+  this.velocity.set(0,0)
+      }
   }
 }
 
@@ -730,8 +904,8 @@ function drawTankTurret(thisTank) {
   fill(thisTank.colorMain);
   rect(-5, -7.5, 10, 15);
   rect(-10, -2.5, 20, 5);
-  fill(255);
-  ellipse(0, 0, 2, 2);
+  //fill(255);
+  //ellipse(0, 0, 2, 2); //DEBUG CENTER OF TURRET
   pop();
 
   pop();
@@ -809,9 +983,15 @@ class shellObj {
       
       if (this.hits(enemyTanks[i],thisCorners).length > 0) {
         console.log("HIT TANK");
-      //this.fire = 0;
-      //tank.bulletsFired -= 1;
-       // return;
+        if(this.fire === 1){
+        explosions.push(
+            new explosionObj(enemyTanks[i].position.x, enemyTanks[i].position.y)
+          ); 
+        }
+        enemyTanks.splice(i, 1);
+      this.fire = 0;
+      tank.bulletsFired -= 1;
+        return;
       }
     }
     // Function to check for collision with the tank
@@ -877,7 +1057,7 @@ if (intersectingEdges.has([0, 1].sort().join()) || intersectingEdges.has([2, 3].
       const nextCorner = otherBox[(index + 1) % otherBox.length];
       if (lineIntersect(thisCorner, nextThisCorner, corner, nextCorner)) {
         intersectingEdges.push([index, (index + 1) % otherBox.length]);
-        //console.log("count me")
+        ////console.log("count me")
         
       }
       
@@ -984,7 +1164,7 @@ createExplosion() {
       this.currFrame = frameCount;
     }
     for (let i = this.particles.length - 1; i >= 0; i--) {
-      //console.log(this.particles)
+      ////console.log(this.particles)
       const particle = this.particles[i];
       if (particle.timeLeft > 0) {
         particle.draw();
@@ -1037,6 +1217,55 @@ class particleObj {
   }
 } // particleObj
 
+//particles for explosions different from the other particles used 
+class explosionParticleObj {
+  constructor(x, y) {
+this.position = new p5.Vector(
+  x + random(-15, 15),
+  y + random(-15, 15) 
+);
+    this.velocity = new p5.Vector(random(0, TWO_PI), random(-0.3, 0.3));
+    this.size = random(5, 20);
+    this.c1 = random(155, 255);
+    this.c2 = random(0, 255);
+  }
+
+  move() {
+    const v = new p5.Vector(
+      this.velocity.y * cos(this.velocity.x),
+      this.velocity.y * sin(this.velocity.x)
+    );
+    this.position.add(v);
+  }
+
+  draw(t) {
+    noStroke();
+    fill(this.c1, this.c2, 0, t); //draw based on time left for opcaity
+   
+    ellipse(this.position.x, this.position.y, this.size, this.size);
+  }
+} // explosionParticleObj
+
+//explosion object
+class explosionObj {
+  constructor(x, y) {
+    this.particles = [];
+    for (let i = 0; i < 180; i++) {
+      this.particles.push(new explosionParticleObj(x, y));
+    }
+    this.timeLeft = 170;
+  }
+
+  draw() {
+    for (let i = 0; i < this.particles.length; i++) {
+      this.particles[i].draw(this.timeLeft);
+      this.particles[i].move();
+    }
+    this.timeLeft--; //decrease its living time
+  }
+} // explosionObj
+
+
 var monteCarlo = function () {
   var v1 = random(150, 255);
   var v2 = random(150, 255);
@@ -1051,7 +1280,7 @@ var monteCarlo = function () {
 class enemyTankObj {
   constructor(x, y, tankColor, userControl) {
     this.position = new p5.Vector(x, y);
-    this.velocity = new p5.Vector(0, -1);
+    this.velocity = new p5.Vector(0, 0);
     this.turret = new p5.Vector(0, 0);
     this.barrelEndPosition = new p5.Vector(0, 0);
     this.rotation = radians(0);
@@ -1232,8 +1461,8 @@ class enemyTankObj {
     } else {
       tankVerticalOffsetY = map(this.angle, 0, HALF_PI, 0, -3.5);
     }
-    // console.log("this.angle", degrees(this.angle))
-    // console.log("tankVerticalOffsetY", tankVerticalOffsetY)
+    // //console.log("this.angle", degrees(this.angle))
+    // //console.log("tankVerticalOffsetY", tankVerticalOffsetY)
     //turretCenterOffsetY = turretCenterOffsetY + tankVerticalOffsetY;
     let endX =
       this.position.x +
@@ -1327,28 +1556,30 @@ class enemyTankObj {
       if (keys[39] && keys[37] && this.moveRight && this.moveLeft) {
         this.rotation -= oneDegree * this.speed * 2; // Rotate left
       }
-      if (keys[38] && this.moveForward) {
-        // Up Arrow
-        // Move forward
-        this.velocity.set(cos(this.rotation), sin(this.rotation));
-        this.velocity.mult(this.speed);
-        this.moving = 1;
-      } else if (keys[40] && this.moveBackward) {
-        // Down Arrow
-        // Move backward
-        this.velocity.set(cos(this.rotation + PI), sin(this.rotation + PI));
-        this.velocity.mult(this.speed);
-        this.moving = 1;
-      } else {
-        // Stop moving when neither Up Arrow nor Down Arrow is pressed
-        this.velocity.set(0, 0);
-        this.moving = 0;
-      }
-    } else {
-      this.velocity.set(0, 0);
-      this.moving = 0;
-    }
+   // Calculate intended direction based on key presses
+let intendedDirection = 0; // No movement by default
+if (keys[38]  && this.moveForward) { // W key for forward
+  intendedDirection = 1;
+} else if (keys[40] && this.moveBackward) { // S key for backward
+  intendedDirection = -1;
+}
+    
+// Apply intended movement to velocity
+if (intendedDirection !== 0) {
+  this.velocity.x += cos(this.rotation) * (this.speed/2 * intendedDirection); // Update the X component of velocity
+  this.velocity.y += sin(this.rotation) * (this.speed/2 * intendedDirection); // Update the Y component of velocityd
+  this.moving = 1;
+} else {
+  // No key is pressed, but don't set velocity to 0 immediately due to friction
+  this.moving = 0;
+}
 
+// Apply friction to the velocity
+this.velocity.mult(0.7); // Apply friction to slow down the tank
+
+
+    this.checkCollisionWalls();
+          }
     //determin if moving thus move tracks
     if (this.moving === 1 && this.currentFrame < frameCount - 10) {
       this.trackPosition *= -1;
@@ -1406,21 +1637,6 @@ class enemyTankObj {
         }
       }
     }
-
-    //collsion with other walls
-    for (const object of tilemap) {
-      if (
-        dist(
-          object.collX + object.collDeltaX / 2,
-          object.collY + object.collDeltaY / 2,
-          this.position.x,
-          this.position.y
-        ) <
-        30 + 20 + 10
-      ) {
-        checkCollisionWithTank(this, object);
-      }
-    }
     if (!this.foundCollision) {
       this.moveForward = true;
       this.moveRight = true;
@@ -1428,11 +1644,146 @@ class enemyTankObj {
       this.moveLeft = true;
     }
   }
+    checkCollisionWalls(){
+         // console.log(object)
+        //checkCollisionWithTank(this, object);
+        let collision = checkCollisionWithObject(this, walls);
+if (collision.found) {
+  ////console.log("found")
+  ////console.log("before",this.moving)
+  this.moving = 0;
+   ////console.log(collision.normal.copy())
+  //this.foundCollision = true;
+////console.log(this.velocity.copy())
+  let normal = collision.normal.copy(); // Collision normal vector
+  // //console.log(normal.copy())
+let overlapCorrection = collision.normal.copy();
+  // Calculate the "sliding" velocity component along the wall
+  let dot = this.velocity.dot(normal);
+  ////console.log(dot)
+  let slideVelocity = this.velocity.copy().sub(normal.mult(dot));
+////console.log(slideVelocity.copy())
+  // Calculate a slight bounce back by reflecting the velocity and scaling it down
+  let bounceBackVelocity = normal.mult(-2 * dot).mult(0.1);
+////console.log(bounceBackVelocity.copy())
+  // Apply the sliding effect with a slight bounce back
+  this.velocity.set(slideVelocity.add(bounceBackVelocity));
+  ////console.log(this.velocity.copy())
+   if (keys[39] || keys[37]) {
+  this.position.sub(overlapCorrection);
+   }
+  // Adjust the position so the tank is not overlapping the wall
+this.position.add(this.velocity);
+  this.velocity.set(0,0)
+      }
+  }
 }
+
+function checkCollisionWithObject(thisTank, objects) {
+  var edgesJoined = [];
+    var thisCorners = thisTank.getCornerPoints();  
+  for (let i = 0; i < objects.length; i++){
+    let edge = hits(objects[i], thisCorners,0);
+    if(edge.length > 0){
+      edgesJoined.push(edge);
+    }
+      //edges in violation of bounding box
+  }
+  let normal = createVector(0, 0);
+  let found = false;
+  if (edgesJoined.length > 0) {
+    const intersectingEdges = new Set();
+
+    // Store intersecting edge pairs as sorted, concatenated strings in a Set
+    for(const edges of edgesJoined){
+
+    for (const index of edges) {
+      const sortedEdge = index.slice().sort(); // Sort the edge pair
+      intersectingEdges.add(sortedEdge.join()); // Store edge as a string forw comparison
+    }
+    }
+    // Check if edge 2,3 or 3,2 is present
+
+        // Check if edge 0,1 or 1,0 is present
+
+    // Check if edge 0,3 or 3,0 is present
+     if (intersectingEdges.has([0, 3].sort().join()) ) {
+      //console.log("forward")
+
+      found = true;
+      normal.set(1, 0);
+    }
+    // Check if edge 1,2 or 2,1 is present
+    else if (intersectingEdges.has([1, 2].sort().join())) {
+      //console.log("backwards")
+
+      found = true;
+      normal.set(-1, 0);
+    }
+     else  if (intersectingEdges.has([2, 3].sort().join())) {
+      //console.log("left")
+
+      found = true;
+    normal.set(0, -1);
+    }
+    else      if (intersectingEdges.has([0, 1].sort().join())) {
+      //console.log("right")
+
+      found = true;
+     normal.set(0, 1);
+    }
+    
+        if ( (intersectingEdges.has([0, 3].sort().join()) &&
+        intersectingEdges.has([2, 3].sort().join()))
+     
+     
+    ) {
+      //console.log("here left")
+
+      found = true;
+      normal.set(1, -1);
+    }
+     else if(intersectingEdges.has([0, 1].sort().join()) &&
+        intersectingEdges.has([1, 2].sort().join())){
+          //   console.log("here something")
+
+      found = true;
+      normal.set(-1, 1);
+       
+     }
+
+    // Check if both (0,1 and 0,3) or (1,2 and 2,3) are present to restrict right turns
+    else if (
+      (intersectingEdges.has([0, 1].sort().join()) &&
+        intersectingEdges.has([0, 3].sort().join()))
+    ) {
+     // console.log("here right ")
+      found = true;
+      normal.set(1, 1);
+    }
+    
+         if((intersectingEdges.has([1, 2].sort().join()) &&
+        intersectingEdges.has([2, 3].sort().join()))){
+        //     console.log("here 2")
+
+      found = true;
+      normal.set(-1, -1);
+       
+     }
+
+
+
+    //New
+    // Check if both (0,1 and 1,2) or (0,3 and 2,3) are present to restrict left turns
+  } 
+  
+   return { found: found, normal: normal };
+}
+
 
 function checkCollisionWithTank(thisTank, enemyTank) {
   const thisCorners = thisTank.getCornerPoints();
-  const edges = hits(enemyTank, thisCorners); //edges in violation of bounding box
+  const edges = hits(enemyTank, thisCorners, 1); //edges in violation of bounding box
 
   if (edges.length > 0) {
     const intersectingEdges = new Set();
@@ -1445,14 +1796,14 @@ function checkCollisionWithTank(thisTank, enemyTank) {
 
     // Check if edge 0,3 or 3,0 is present
     if (intersectingEdges.has([0, 3].sort().join())) {
-      //console.log("forward")
+      ////console.log("forward")
       thisTank.moveForward = false;
       thisTank.moveBackward = true;
       thisTank.foundCollision = true;
     }
     // Check if edge 1,2 or 2,1 is present
     else if (intersectingEdges.has([1, 2].sort().join())) {
-      //console.log("backwards")
+      ////console.log("backwards")
       thisTank.moveBackward = false;
       thisTank.moveForward = true;
       thisTank.foundCollision = true;
@@ -1464,7 +1815,7 @@ function checkCollisionWithTank(thisTank, enemyTank) {
       (intersectingEdges.has([0, 3].sort().join()) &&
         intersectingEdges.has([2, 3].sort().join()))
     ) {
-      // console.log("left")
+      // //console.log("left")
       thisTank.moveLeft = false;
       thisTank.foundCollision = true;
     }
@@ -1476,25 +1827,25 @@ function checkCollisionWithTank(thisTank, enemyTank) {
       (intersectingEdges.has([1, 2].sort().join()) &&
         intersectingEdges.has([2, 3].sort().join()))
     ) {
-      //console.log("right")
+      ////console.log("right")
       thisTank.moveRight = false;
       thisTank.foundCollision = true;
     }
     // Check if edge 0,1 or 1,0 is present
     else if (intersectingEdges.has([0, 1].sort().join())) {
-      //console.log("right")
+      ////console.log("right")
       thisTank.moveRight = false; //as of now do not restirct turning
       thisTank.foundCollision = true;
     }
     // Check if edge 2,3 or 3,2 is present
     else if (intersectingEdges.has([2, 3].sort().join())) {
-      //console.log("left")
+      ////console.log("left")
       thisTank.moveLeft = false;
       thisTank.foundCollision = true;
     }
     // Check if both (0,1 and 1,2) or (0,3 and 2,3) are present to restrict left turns
   } else if (thisTank.foundCollision === false) {
-    //console.log("all true")
+    ////console.log("all true")
     thisTank.moveForward = true;
     thisTank.moveRight = true;
     thisTank.moveBackward = true;
@@ -1502,7 +1853,8 @@ function checkCollisionWithTank(thisTank, enemyTank) {
   }
 }
 
-function hits(tank, thisCorners) {
+
+function hits(tank, thisCorners,t ) {
   const otherBox = tank.getCornerPoints()[0];
   const intersectingEdges = [];
   var thisBox = thisCorners[0];
@@ -1516,9 +1868,16 @@ function hits(tank, thisCorners) {
       const corner = otherBox[index];
       const nextCorner = otherBox[(index + 1) % otherBox.length];
       if (lineIntersect(thisCorner, nextThisCorner, corner, nextCorner)) {
-        intersectingEdges.push([j, (j + 1) % thisBox.length]);
-        //console.log("count me")
-        // console.log(intersectingEdges)
+        if(t === 1){
+          intersectingEdges.push([j, (j + 1) % thisBox.length]);
+        }
+        else{
+          intersectingEdges.push([index, (index + 1) % otherBox.length]);
+        }
+        //
+        
+        ////console.log("count me")
+        // //console.log(intersectingEdges)
       }
     }
     //}
@@ -1610,4 +1969,48 @@ bombObj.prototype.display = function () {
     this.intervalCount = 0;
   }
   this.intervalCount++;
+  
+  if (framesLeft <= 0) {
+    this.explode(); // Call the explode method
+  }
 };
+
+bombObj.prototype.explode = function() {
+  console.log('BOOM! The bomb has exploded at:', this.x, this.y);
+  explosions.push(
+            new explosionObj(this.x, this.y)
+          ); 
+  // Calculate the explosion radius
+  const explosionRadius = 150;
+  
+  // Check distance of each tile in tilemap and remove if within explosion radius
+  for (let i = tilemap.length - 1; i >= 0; i--) {
+    const tile = tilemap[i];
+    if(tile.t === 1){
+    const distance = dist(tile.x, tile.y, this.x, this.y);
+    if (distance <= explosionRadius) {
+tilemapChanged = true; //VERY IMPORTANT FOR WALLS
+      tilemap.splice(i, 1); // Remove the tile from the tilemap
+    }
+    }
+  }
+
+  // Check if the tank is within the explosion radius
+  if (tank && dist(tank.position.x, tank.position.y, this.x, this.y) <= explosionRadius) {
+  }
+
+  // Check and remove any enemy tanks within the explosion radius
+  for (let i = enemyTanks.length - 1; i >= 0; i--) {
+    const enemy = enemyTanks[i];
+    if (dist(enemy.position.x, enemy.position.y, this.x, this.y) <= explosionRadius) {
+      explosions.push(
+            new explosionObj(enemyTanks[i].position.x, enemyTanks[i].position.y)
+          ); 
+      enemyTanks.splice(i, 1); // Remove the enemy tank from the array
+      
+    }
+  }
+
+   bombs.splice(bombs.indexOf(this), 1);
+};
+
