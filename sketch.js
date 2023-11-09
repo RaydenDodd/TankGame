@@ -14,6 +14,7 @@ var assets = [];
 var mousePressedVar = false;
 var displayInstructions = false;
 var gameStart = false;
+var startFrame = 9999999;
 var tileMapInit = false;
 var tilemap = [];
 var bombs = [];
@@ -44,7 +45,6 @@ function preload() {
   assets.push(loadImage("BombLit.png")); //17
   assets.push(loadImage("BombUnlit.png")); //18
   assets.push(loadImage("Overlay.png")); //19
-
 }
 
 var tilemap1 = [
@@ -150,7 +150,9 @@ function keyReleased() {
 }
 
 function mousePressed() {
-  shoot = true;
+  if (startFrame < frameCount) {
+    shoot = true;
+  }
   mousePressedVar = true;
 }
 function mouseReleased() {
@@ -239,16 +241,14 @@ function draw() {
       //     for (let i = 0; i < tilemap.length; i++) {
       //   tilemap[i].display();
       // }
-      
-      image(assets[19],0,0,width,height); 
-        fill(235, 172, 0);
-    stroke(0);
-    textSize(25);
 
-    text(level, 355, 573);
+      image(assets[19], 0, 0, width, height);
+      fill(235, 172, 0);
+      stroke(0);
+      textSize(25);
+
+      text(level, 355, 573);
       text(lives, 540, 574);
- 
-    
     }
   }
   //HANDLE THIS
@@ -294,6 +294,7 @@ function handleMenu() {
       isHovering = true;
       if (mousePressedVar) {
         gameStart = true;
+        startFrame = frameCount + 10;
       }
     } else {
       image(assets[1], 265, 450, 250, 100);
@@ -308,6 +309,7 @@ function handleMenu() {
       isHovering = true;
       if (mousePressedVar) {
         gameStart = true;
+        startFrame = frameCount + 10;
       }
     } else {
       image(assets[1], 265, 200, 250, 100);
@@ -1197,8 +1199,8 @@ class shellObj {
 
     //draw shell
     fill(0);
-    if(rockets){
-     fill(255); 
+    if (rockets) {
+      fill(255);
     }
     rect(-this.size / 2, -this.size / 2, this.size, this.size);
     rect(-1, -1.25, this.size, this.size / 2);
@@ -1206,10 +1208,9 @@ class shellObj {
     pop();
   }
   move() {
-
     this.position.add(this.velocity);
-    if(rockets){
-           this.position.add(this.velocity) * .5;
+    if (rockets) {
+      this.position.add(this.velocity) * 0.5;
     }
   }
   checkCollision() {
@@ -1428,34 +1429,29 @@ class shellObj {
       this.currFrame < frameCount - 3
     ) {
       for (let i = 0; i < 1; i++) {
-        if(rockets)
-      
-        {
-          for(let j = 0; j < 1; j++){
-                  this.particles.push(
-          new particleObj(
-            random(this.back.x - 2, this.back.x + 2),
-            random(this.back.y - 2, this.back.y + 2),
-            random(-0.1, -0.5),
-            40,
-            this.angle,
-            true
-          )
-        );
+        if (rockets) {
+          for (let j = 0; j < 1; j++) {
+            this.particles.push(
+              new particleObj(
+                random(this.back.x - 2, this.back.x + 2),
+                random(this.back.y - 2, this.back.y + 2),
+                random(-0.1, -0.5),
+                40,
+                this.angle,
+                true
+              )
+            );
           }
-          
-          
-        }
-        else{
-        this.particles.push(
-          new particleObj(
-            random(this.back.x - 2, this.back.x + 2),
-            random(this.back.y - 2, this.back.y + 2),
-            random(-0.1, -0.5),
-            40,
-            this.angle
-          )
-        );
+        } else {
+          this.particles.push(
+            new particleObj(
+              random(this.back.x - 2, this.back.x + 2),
+              random(this.back.y - 2, this.back.y + 2),
+              random(-0.1, -0.5),
+              40,
+              this.angle
+            )
+          );
         }
       }
       this.currFrame = frameCount;
@@ -1480,13 +1476,13 @@ class shellObj {
 } // bulletObj
 
 class particleObj {
-  constructor(x, y, speed, time, angle,flame=false) {
+  constructor(x, y, speed, time, angle, flame = false) {
     this.position = new p5.Vector(x, y);
     this.velocity = p5.Vector.fromAngle(angle);
     this.velocity.mult(speed);
     this.size = random(4, 5); //size
-    if(flame){
-       this.size*=2; 
+    if (flame) {
+      this.size *= 2;
     }
     // this.position.y -= 13 - this.size;
     this.c1 = monteCarlo();
@@ -1494,8 +1490,6 @@ class particleObj {
     this.originalTime = time; //store this for maps
     this.angle = angle;
     this.flame = flame;
-
-
   }
 
   move() {
@@ -1509,23 +1503,20 @@ class particleObj {
     rotate(this.angle + HALF_PI);
     noStroke();
 
-    if(this.flame){
-          fill(
-      this.c1 ,
-      this.c1-100 ,
-      0,
-      map(this.timeLeft, 0, this.originalTime, 0, 150)
-    );
-      console.log("here!")
-    }
-    else{
-          fill(
-      this.c1 - 100,
-      this.c1 - 100,
-      this.c1 - 100,
-      map(this.timeLeft, 0, this.originalTime, 0, 150)
-    );
-      
+    if (this.flame) {
+      fill(
+        this.c1,
+        this.c1 - 100,
+        0,
+        map(this.timeLeft, 0, this.originalTime, 0, 150)
+      );
+    } else {
+      fill(
+        this.c1 - 100,
+        this.c1 - 100,
+        this.c1 - 100,
+        map(this.timeLeft, 0, this.originalTime, 0, 150)
+      );
     }
 
     ellipse(0, 0, this.size, this.size * 2);
@@ -2326,9 +2317,9 @@ bombObj.prototype.display = function () {
     this.interval = 5;
   }
   if (this.intervalCount < this.interval / 2) {
-    image(assets[17], this.x, this.y, 20, 20);
+    image(assets[17], this.x, this.y, 25, 20);
   } else {
-    image(assets[18], this.x, this.y, 20, 20);
+    image(assets[18], this.x, this.y, 25, 20);
   }
   if (this.intervalCount > this.interval) {
     this.intervalCount = 0;
@@ -2363,9 +2354,7 @@ bombObj.prototype.explode = function () {
     tank &&
     dist(tank.position.x, tank.position.y, this.x, this.y) <= explosionRadius
   ) {
-          explosions.push(
-        new explosionObj(tank.position.x, tank.position.y)
-      );
+    explosions.push(new explosionObj(tank.position.x, tank.position.y));
     levelOver = -1;
   }
 
