@@ -22,8 +22,11 @@ var explosions = [];
 var tilemapChanged = false;
 var level = 1;
 var lives = 3;
-var rockets = true;
+var rockets = false;
 var walls = [];
+var levelTransition = false;
+var levelTimer = 0;
+var gameOver = false;
 function preload() {
   assets.push(loadImage("TitleText.png")); //0
   assets.push(loadImage("StartGameButton.png")); //1
@@ -134,7 +137,7 @@ var tilemap10 = [
   " w   p           w",
   " wwwwwwwwwwwwwwwww",
 ];
-
+var tilemaps = [tilemap1, tilemap2, tilemap3];
 //key and mouse controls
 let keys = {}; // Object to store key states
 
@@ -247,29 +250,126 @@ function draw() {
       stroke(0);
       textSize(25);
 
-      text(level, 355, 573);
+      text(level, 355, 574);
       text(lives, 540, 574);
     }
   }
   //HANDLE THIS
-  else if (levelOver === -1) {
+  else if (levelOver === -1&&!gameOver) {
     //you lose
     drawExplosions();
     fill(255, 0, 0);
     textSize(32);
     textAlign(CENTER, CENTER);
     text("You Lost!", width / 2, height / 2);
-  } else if (levelOver === 1) {
+    if (!levelTransition) {
+      levelTransition = true;
+      lives--;
+      levelTimer = frameCount + 90;
+    } else {
+      if (frameCount > levelTimer) {
+        levelTransition = false;
+        if (lives > 0) {
+          resetLevel();
+        } else {
+          gameOver = true;
+        }
+      }
+    }
+  } else if (levelOver === 1 && !gameOver) {
     // you win
     drawExplosions();
     fill(0, 255, 0);
     textSize(32);
     textAlign(CENTER, CENTER);
     text("You Won!", width / 2, height / 2);
+    if (!levelTransition) {
+      levelTransition = true;
+      levelTimer = frameCount + 90;
+    } else {
+      if (frameCount > levelTimer) {
+        levelTransition = false;
+        if (level < 3) {
+          level++;
+          resetLevel();
+        } else {
+          gameOver = true;
+        }
+      }
+    }
+  }
+  if (gameOver) {
+    fill(0);
+    rect(0, 250, width, 100);
+    fill(255, 0, 0);
+    textSize(32);
+
+    textAlign(CENTER, CENTER);
+    text("Game Over!", width / 2, height / 2);
+    if (!levelTransition) {
+      levelTransition = true;
+      levelTimer = frameCount + 90;
+    } else {
+
+      if (frameCount > levelTimer) {
+        levelTransition = false;
+        console.log("here");
+        resetGame();
+      }
+    }
   }
   if (!gameStart) {
     handleMenu();
   }
+}
+
+function resetLevel() {
+  enemyTanks = [];
+  shells = [];
+  shoot = false;
+  bombDrop = false;
+  bulletIndex = 0;
+
+  bombs = [];
+  explosions = [];
+  walls = [];
+  levelOver = 0;
+  tileMapInit = 0;
+}
+
+function resetGame() {
+  tank = null;
+  levelOver = 0;
+  enemyTanks = [];
+  shells = [];
+  shoot = false;
+  bombDrop = false;
+  currFrameCount = 0;
+  bulletIndex = 0;
+  stop = false;
+  isHovering = false;
+  backgroundCanvas = null;
+  drawBackground = true;
+  assets = [];
+  mousePressedVar = false;
+  displayInstructions = false;
+  gameStart = false;
+  startFrame = 9999999;
+  tileMapInit = false;
+  tilemap = [];
+  bombs = [];
+  explosions = [];
+  tilemapChanged = false;
+  level = 1;
+  lives = 3;
+  rockets = false;
+  walls = [];
+  levelTransition = false;
+  levelTimer = 0;
+  gameOver = false;
+  preload();
+
+  setup();
 }
 
 function drawExplosions() {
@@ -369,9 +469,10 @@ function loadBackground() {
 
 function initializeTileMap(num) {
   //timemap = tilemap num
-  for (var i = 0; i < tilemap1.length; i++) {
-    for (var j = 0; j < tilemap1[i].length; j++) {
-      switch (tilemap1[i][j]) {
+  var tm = tilemaps[level - 1];
+  for (var i = 0; i < tm.length; i++) {
+    for (var j = 0; j < tm[i].length; j++) {
+      switch (tm[i][j]) {
         case "w":
           tilemap.push(new tileObj(j * 40, i * 28, 0));
           break;
