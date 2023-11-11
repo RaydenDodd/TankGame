@@ -22,7 +22,6 @@ var explosions = [];
 var tilemapChanged = false;
 var level = 1;
 var lives = 3;
-var rockets = false;
 var walls = [];
 var levelTransition = false;
 var levelTimer = 0;
@@ -363,7 +362,6 @@ function resetGame() {
   tilemapChanged = false;
   level = 1;
   lives = 3;
-  rockets = false;
   walls = [];
   levelTransition = false;
   levelTimer = 0;
@@ -1044,7 +1042,7 @@ class TankObj {
           this.barrelEndPosition.x,
           this.barrelEndPosition.y,
           this.turretRotation,
-          this
+          this, false
         )
       );
       currFrameCount = frameCount;
@@ -1283,7 +1281,7 @@ class TargetObj {
 
 //shoot by rocket
 class shellObj {
-  constructor(x, y, turretRotation, tank) {
+  constructor(x, y, turretRotation, tank, rockets) {
     this.speed = 2.5; //5 pixels a frame
     this.position = new p5.Vector(x, y);
     this.velocity = p5.Vector.fromAngle(turretRotation);
@@ -1296,6 +1294,10 @@ class shellObj {
     this.ricochet = 0;
     this.particles = []; //its  exhuast
     this.tank = tank;
+    this.rockets = rockets;
+    if(this.rockets){
+      this.ricochet = 1;
+    }
   }
 
   draw() {
@@ -1315,7 +1317,7 @@ class shellObj {
 
     //draw shell
     fill(0);
-    if (rockets) {
+    if (this.rockets) {
       fill(255);
     }
     rect(-this.size / 2, -this.size / 2, this.size, this.size);
@@ -1326,8 +1328,8 @@ class shellObj {
   //move with intial velocity given in cnstruct
   move() {
     this.position.add(this.velocity);
-    if (rockets) {
-      this.position.add(this.velocity) * 0.5;
+    if (this.rockets) {
+      this.position.add(this.velocity) * 0.1;
     }
   }
   
@@ -1558,7 +1560,7 @@ class shellObj {
       this.currFrame < frameCount - 3
     ) {
       for (let i = 0; i < 1; i++) {
-        if (rockets) {
+        if (this.rockets) {
           for (let j = 0; j < 1; j++) {
             this.particles.push(
               new particleObj(
@@ -2094,7 +2096,7 @@ class enemyTankObj {
             this.barrelEndPosition.x,
             this.barrelEndPosition.y,
             this.turretRotation,
-            this
+            this, true
           )
         );
       }
