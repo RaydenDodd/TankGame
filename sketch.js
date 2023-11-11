@@ -350,7 +350,6 @@ function resetGame() {
   isHovering = false;
   backgroundCanvas = null;
   drawBackground = true;
-  assets = [];
   mousePressedVar = false;
   displayInstructions = false;
   gameStart = false;
@@ -366,7 +365,6 @@ function resetGame() {
   levelTransition = false;
   levelTimer = 0;
   gameOver = false;
-  preload();
 
   setup();
 }
