@@ -1372,7 +1372,7 @@ class shellObj {
     for (let i = 0; i < shells.length; i++) {
       if (frameCount - this.currentFrame > 5) {
         // Check if at least 5 frames have passed
-        if (shells[i] != this && this.hits(shells[i], thisCorners).length > 0) {
+        if (shells[i] != this && shells[i].fire === 1 && this.fire === 1 && this.hits(shells[i], thisCorners).length > 0 ) {
           this.fire = 0;
           this.tank.bulletsFired -= 1;
                     this.createExplosion();
