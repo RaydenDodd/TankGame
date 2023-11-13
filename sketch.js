@@ -167,8 +167,18 @@ function setup() {
   angleMode(RADIANS);
 
   oneDegree = PI / 180;
+    twoDegrees = PI / 90;
+  angle179 = PI - oneDegree;
+  angle45 = PI / 4;
   currFrameCount = frameCount;
   target = new TargetObj(createVector(0, 0));
+    targetPos = new targetObj(0, 0);
+  finalDest = new targetObj(0, 0);
+  
+    graph = new Array(tilemap1.length);
+  for (var i = 0; i < tilemap1.length; i++) {
+    graph[i] = new Array(tilemap1[1].length);
+  }
 }
 function draw() {
   if (!tileMapInit) { //regenerate tilemaps
@@ -210,16 +220,24 @@ function draw() {
       // Sort all objects based on the y-value in ascending order
       allObjects.sort((a, b) => a.position.y - b.position.y);
 
-
+     updateEnemyTanks();
       // Draw all objects in the sorted array
       for (const obj of allObjects) {
-        if (obj instanceof TankObj || obj instanceof enemyTankObj) {
+        if (obj instanceof TankObj) {
           obj.draw();
           obj.move();
           obj.checkFire();
           obj.checkCollision();
           drawTankTurret(obj);
-        } else if (obj instanceof tileObj) {
+        } else if (obj instanceof enemyTankObj){
+                    obj.draw();
+                obj.state[obj.currState].execute(obj);
+                    obj.move();
+          obj.checkFire();
+          obj.checkCollision();
+          drawTankTurret(obj);
+        }
+          else if (obj instanceof tileObj) {
           obj.display();
         }
       }
@@ -247,6 +265,27 @@ function draw() {
 
       text(level, 355, 574);
       text(lives, 540, 574);
+      noStroke();
+
+      
+      //debug to draw the tiles the ai tanks can see in the graph
+//       for (let i = 0; i < tilemap1.length; i++) {
+//   for (let j = 0; j < tilemap1[1].length; j++) {
+//     const x = j;
+//     const y = i;
+
+//     // Draw a rectangle for each block
+//     stroke(0);
+//     strokeWeight(1);
+//     fill(100,100,100,100);
+//     rect(j*40+20, i*28+40, 40, 28);
+//     ellipse(j*40+20,i*28+40, 6)   
+//     // You can add additional drawing wor customization for each block here
+//   }
+// }
+      //for debugging can see what tile the player tank the ai's think it is in
+   // fill(255,0,0)
+   //   ellipse( targetPos.y *40+20+20, targetPos.x*28+40+14 , 10);
     }
   }
   //HANDLE THIS
@@ -469,29 +508,39 @@ function loadBackground() {
 //map tilemap to objects
 function initializeTileMap(num) {
   //timemap = tilemap num
+
   var tm = tilemaps[level - 1];
   for (var i = 0; i < tm.length; i++) {
     for (var j = 0; j < tm[i].length; j++) {
       switch (tm[i][j]) {
         case "w":
           tilemap.push(new tileObj(j * 40, i * 28, 0));
+                  graph[i][j] = -1;
           break;
 
         case "b":
           tilemap.push(new tileObj(j * 40, i * 28, 1));
+                  graph[i][j] = -1;
           break;
         case "c":
           tilemap.push(new tileObj(j * 40, i * 28, 2));
+                  graph[i][j] = 0;
           break;
         case "p":
           tank = new TankObj(j * 40, i * 28);
+                            graph[i][j] = 0;
 
           break;
         case "e":
           enemyTanks.push(
-            new enemyTankObj(j * 40, i * 28, color(202, 92, 87), true)
+            new enemyTankObj(j * 40, i * 28, color(202, 92, 87), false)
           ); // false and true means if it is controlled by the arrows or not for testing
+                            graph[i][j] = 0;
           break;
+          default:
+    graph[i][j] = 0;
+    break;
+          
       }
     }
   }
@@ -1715,7 +1764,7 @@ class enemyTankObj {
     this.velocity = new p5.Vector(0, 0);
     this.turret = new p5.Vector(0, 0);
     this.barrelEndPosition = new p5.Vector(0, 0);
-    this.rotation = radians(0);
+    this.rotation = radians(90);
     this.turretRotation = 0; //radians(90);
     this.turretAngle = 0; //radians(90);
     this.angle = 0;
@@ -1736,6 +1785,43 @@ class enemyTankObj {
       green(this.colorMain) - 34,
       blue(this.colorMain) - 29
     );
+    
+    //states
+      this.state = [new haltState(), new turnState(), new chaseState()];
+  this.currState = 0;
+    
+    //Astar
+    this.path = [];
+  this.pathLen = 0;
+  this.cost = [];
+  this.inq = [];
+  this.comefrom = [];
+  this.q = [];
+  this.pathFound = 0;
+  this.qLen = 0;
+  this.qStart = 0;
+
+  this.tileX = 0;
+  this.tileY = 0;
+
+  this.graph = [];
+  for (let i = 0; i < tilemap1.length; i++) {
+    this.cost[i] = new Array(tilemap1[1].length).fill(0);
+    this.inq[i] = new Array(tilemap1[1].length).fill(0);
+    this.comefrom[i] = new Array(tilemap1[1].length);
+  }
+  for (let i = 0; i < width; i++) {
+    this.path.push(new p5.Vector(0, 0));
+    this.q.push(new qObj(0, 0));
+  }
+  for (let i = 0; i < tilemap1.length; i++) {
+    for (var j = 0; j < tilemap1[1].length; j++) {
+      this.comefrom[i][j] = new p5.Vector(0, 0);
+    }
+  }
+
+  //tank = new tankObj(190, 100);
+  this.target = new targetObj(0, 0);
   }
 
   draw() {
@@ -2100,6 +2186,12 @@ class enemyTankObj {
       }
     }
   }
+  
+    changeState(x) {
+    this.currState = x;
+   // console.log("change it to:", x)
+  }
+  
 
   checkCollision() {
     const thisCorners = this.getCornerPoints();
@@ -2470,6 +2562,7 @@ bombObj.prototype.explode = function () {
       const distance = dist(tile.x, tile.y, this.x, this.y);
       if (distance <= explosionRadius) {
         tilemapChanged = true; //VERY IMPORTANT FOR WALLS
+        graph[tile.y/28][tile.x/40] = 0;
         tilemap.splice(i, 1); // Remove the tile from the tilemap
       }
     }
@@ -2500,3 +2593,274 @@ bombObj.prototype.explode = function () {
 
   bombs.splice(bombs.indexOf(this), 1);
 };
+
+
+
+//Astar search
+/////////////////////////////////////////////////////////////////////////
+var qObj = function (x, y) {
+  this.x = x;
+  this.y = y;
+  this.fcost = 0;
+};
+
+qObj.prototype.set = function (a, b) {
+  this.x = a;
+  this.y = b;
+};
+
+var graph = [];
+var enemyTankScaredFrame = null;
+var targetPos, finalDest;
+
+class haltState {
+  constructor() {
+    this.angle = 0;
+  }
+  
+  execute(me) {
+  if (dist(me.position.x, me.position.y, me.target.x, me.target.y) < 5) {
+                me.changeState(1);
+  }
+  }
+}
+
+class turnState {
+  constructor() {
+    this.angle = 0;
+    this.angleDir = 0;
+    this.vec = new p5.Vector(0,0);
+  }
+  
+  ///// EXPERIMENT /////
+  execute(me) {
+    this.vec.set(me.target.x - me.position.x, me.target.y - me.position.y);
+    this.angle = this.vec.heading();
+    var angleDiff = abs(this.angle - me.rotation);
+    if (angleDiff > twoDegrees) {
+        if (this.angle > me.rotation) {
+            this.angleDir = oneDegree;
+        }
+        else {
+            this.angleDir = -oneDegree;
+        }
+        if (angleDiff > PI) {
+            this.angleDir = -this.angleDir;
+        }
+
+        me.rotation += this.angleDir*2;
+        if (me.rotation > PI) {
+            me.rotation = -angle179;
+        }
+        else if (me.rotation < -PI) {
+            me.rotation = angle179;
+        }
+    }
+    else {
+        me.changeState(2);
+    }
+  }
+}
+
+class chaseState {
+  constructor() {
+    this.step = new p5.Vector(0,0);
+  }
+  
+  execute(me) {
+  if (dist(me.target.x, me.target.y, me.position.x, me.position.y) > 1) {
+    this.step.set(me.target.x - me.position.x, me.target.y - me.position.y);
+    this.step.normalize();
+    this.step.mult(me.speed);
+    me.position.add(this.step);
+  } else { //made it to my target not get the next target 
+    if (finalDest.x === me.target.x && finalDest.y === me.target.y) {
+      me.changeState(0);
+    } else {
+      me.pathLen--;
+      if (me.pathLen >= 0) {
+        me.target.x = me.path[me.pathLen].x;
+        me.target.y = me.path[me.pathLen].y;
+      } 
+                  me.changeState(1);
+    }
+  }
+  }
+}
+
+var targetObj = function (x, y) {
+  this.x = x;
+  this.y = y;
+};
+
+
+
+// Initialize the graph
+var initGraph = function (thisTank, x, y) {
+  for (var i = 0; i < tilemap1.length; i++) {
+    for (var j = 0; j < tilemap1[1].length; j++) {
+      if (graph[i][j] >= 0) {
+        graph[i][j] = 0;
+      }
+      thisTank.inq[i][j] = 0;
+      thisTank.cost[i][j] = 0;
+    }
+  }
+
+  graph[x][y] = 1;
+};
+
+//////////////////////////////////////////////////////////////////////
+var findAStarPath = function (thisTank, x, y) {
+  var i, j, a, b;
+  thisTank.qLen = 0;
+  graph[x][y] = 1;
+  thisTank.inq[x][y] = 1;
+  thisTank.q[thisTank.qLen].set(x, y);
+  thisTank.q[thisTank.qLen].fcost = 0;
+  thisTank.qLen++;
+  thisTank.pathLen = 0;
+  thisTank.qStart = 0;
+
+  var findMinInQ = function () {
+    var min = thisTank.q[thisTank.qStart].fcost;
+    var minIndex = thisTank.qStart;
+    for (var i = thisTank.qStart + 1; i < thisTank.qLen; i++) {
+      if (thisTank.q[i].fcost < min) {
+        min = thisTank.q[i].qStart;
+        minIndex = i;
+      }
+    }
+    if (minIndex !== thisTank.qStart) {
+      // swap
+      var t1 = thisTank.q[minIndex].x;
+      var t2 = thisTank.q[minIndex].y;
+      var t3 = thisTank.q[minIndex].fcost;
+      thisTank.q[minIndex].x = thisTank.q[thisTank.qStart].x;
+      thisTank.q[minIndex].y = thisTank.q[thisTank.qStart].y;
+      thisTank.q[minIndex].fcost = thisTank.q[thisTank.qStart].fcost;
+      thisTank.q[thisTank.qStart].x = t1;
+      thisTank.q[thisTank.qStart].y = t2;
+      thisTank.q[thisTank.qStart].fcost = t3;
+    }
+  };
+
+  var setComeFrom = function (a, b, i, j) {
+    thisTank.inq[a][b] = 1;
+    thisTank.comefrom[a][b].set(i, j);
+    thisTank.q[thisTank.qLen].set(a, b);
+    thisTank.cost[a][b] = thisTank.cost[i][j] + 10;
+    thisTank.q[thisTank.qLen].fcost =
+      thisTank.cost[a][b] +
+      dist(b * 40 + 20+20, a * 28 + 40+14, finalDest.x, finalDest.y);
+    thisTank.qLen++;
+  };
+
+  while (thisTank.qStart < thisTank.qLen && thisTank.pathFound === 0) {
+    findMinInQ();
+    i = thisTank.q[thisTank.qStart].x;
+    j = thisTank.q[thisTank.qStart].y;
+    graph[i][j] = 1;
+    thisTank.qStart++;
+
+    if (i === targetPos.x && j === targetPos.y) {
+      thisTank.pathFound = 1;
+      thisTank.path[thisTank.pathLen].set(j * 40 + 20+20, i * 28 + 40+14);
+      thisTank.pathLen++;
+    }
+
+    a = i + 1;
+    b = j;
+    if (a < 20 && thisTank.pathFound === 0) {
+      if (graph[a][b] === 0 && thisTank.inq[a][b] === 0) {
+        setComeFrom(a, b, i, j);
+      }
+    }
+    a = i - 1;
+    b = j;
+    if (a >= 0 && thisTank.pathFound === 0) {
+      if (graph[a][b] === 0 && thisTank.inq[a][b] === 0) {
+        setComeFrom(a, b, i, j);
+      }
+    }
+    a = i;
+    b = j + 1;
+    if (b < 20 && thisTank.pathFound === 0) {
+      if (graph[a][b] === 0 && thisTank.inq[a][b] === 0) {
+        setComeFrom(a, b, i, j);
+      }
+    }
+    a = i;
+    b = j - 1;
+    if (b >= 0 && thisTank.pathFound === 0) {
+      if (graph[a][b] === 0 && thisTank.inq[a][b] === 0) {
+        setComeFrom(a, b, i, j);
+      }
+    }
+  } // while
+
+  while (i !== x || j !== y) {
+    a = thisTank.comefrom[i][j].x;
+    b = thisTank.comefrom[i][j].y;
+    thisTank.path[thisTank.pathLen].set(b * 40 + 20+20, a * 28 + 40+15);
+    thisTank.pathLen++;
+    i = a;
+    j = b;
+  }
+};
+
+function updateEnemyTanks() {
+  let intervalBetweenEnemyTanks = 5;
+  let searchInterval = 60;
+
+  // Calculate the current cycle frame (0-59)
+  let currentCycleFrame = frameCount % searchInterval;
+
+  // Determine which tank should search on this frame
+  let tankToUpdateIndex = Math.floor(
+    currentCycleFrame / intervalBetweenEnemyTanks
+  );
+
+  // If the current frame within the cycle is a multiple of the interval between enemy tanks, execute the search
+  if (
+    currentCycleFrame % intervalBetweenEnemyTanks == 0 &&
+    tankToUpdateIndex < enemyTanks.length 
+  ) {
+    let thisTank = enemyTanks[tankToUpdateIndex];
+    let i = floor((thisTank.position.y - 40) / 28);
+    let j = floor((thisTank.position.x - 28) / 40);
+
+    // Check if the final destination has changed
+    //stop re claculations ai tank moves more smoothly
+    if (
+      finalDest.x !== tank.position.x - 40 ||
+      finalDest.y !== tank.position.y - 28
+    ) {
+      // Recalculate the A* path only if the final destination has changed
+      initGraph(thisTank, i, j);
+      finalDest.x = tank.position.x - 40;
+      finalDest.y = tank.position.y - 28;
+      targetPos.x = floor(finalDest.y / 28);
+      targetPos.y = floor(finalDest.x / 40);
+      thisTank.pathFound = 0;
+      thisTank.pathLen = 0;
+      findAStarPath(thisTank, i, j);
+      thisTank.pathLen--;
+
+      if (thisTank.pathLen >= 0 && enemyTankScaredFrame == null) {
+        thisTank.target.x = thisTank.path[thisTank.pathLen].x;
+        thisTank.target.y = thisTank.path[thisTank.pathLen].y;
+        thisTank.changeState(2);
+      }
+    }
+  }
+}
+
+
+
+
+
+
+
+
+
