@@ -22,7 +22,7 @@ var explosions = [];
 var tilemapChanged = false;
 var level = 1;
 var lives = 3;
-var numberOfLevels = 6;
+var numberOfLevels = 7;
 var walls = [];
 var tracks = [];
 var levelTransition = false;
@@ -65,9 +65,9 @@ var tilemap1 = [
   " w    w    w     w",
   " w    w    w     w",
   " w         w     w",
-  " w      s  b     w",
+  " w         b     w",
   " w  p      b   r w",
-  " w     h   w     w",
+  " w         w     w",
   " w    w    w     w",
   " w    w    w     w",
   "cw               w",
@@ -150,7 +150,7 @@ var tilemap5 = [
   " w               w c",
   " w    w  r w     w",
   " w    w    w     w",
-  " w    b    w     w",
+  " w  s b    w     w",
   " w    b    b     w",
   " w  p b    b   y w",
   " w    b    w     w",
@@ -183,6 +183,27 @@ var tilemap6 = [
   " w               w",
   " wwwwwwwwwwwwwwwww",
 ];
+var tilemap7 = [
+  "",
+  " wwwwwwwwwwwwwwwww",
+  " w         w     w",
+  " w    h    b     w",
+  " w  p      b  s  w",
+  " wbbbbb    b     w c",
+  " w         w  g  w",
+  " w         w     w",
+  " w        www    w",
+  " w               w",
+  " w    w h        w",
+  " w    w    g     w",
+  " w    w       bbbw",
+  " w h  w          w",
+  "cw    w      s   w",
+  " w    wbbbbb     w",
+  " w  y       y    w",
+  " w               w",
+  " wwwwwwwwwwwwwwwww",
+];
 
 var tilemap10 = [
   "",
@@ -205,7 +226,7 @@ var tilemap10 = [
   " w   p           w",
   " wwwwwwwwwwwwwwwww",
 ];
-var tilemaps = [tilemap1, tilemap2, tilemap3, tilemap4, tilemap5, tilemap6];
+var tilemaps = [tilemap1, tilemap2, tilemap3, tilemap4, tilemap5, tilemap6, tilemap7];
 
 //key and mouse controls
 let keys = {}; // Object to store key states
