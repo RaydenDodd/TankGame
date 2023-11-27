@@ -28,6 +28,7 @@ var tracks = [];
 var levelTransition = false;
 var levelTimer = 0;
 var gameOver = false;
+var levelScreen = false;
 function preload() {
   assets.push(loadImage("TitleText.png")); //0
   assets.push(loadImage("StartGameButton.png")); //1
@@ -49,6 +50,7 @@ function preload() {
   assets.push(loadImage("BombLit.png")); //17
   assets.push(loadImage("BombUnlit.png")); //18
   assets.push(loadImage("Overlay.png")); //19
+  assets.push(loadImage("levelScreen.png")); //20
 }
 
 var tilemap1 = [
@@ -244,12 +246,12 @@ function setup() {
   //normal generic tank we have been working with
   redTank = {
     tankColor: color(202, 92, 87, 255), //tank color
-    speed: 1,  // tank speed this is the normal speed
+    speed: 1, // tank speed this is the normal speed
     shellType: 1, // rocket type shell
     chaseDistance: 300, //distance to change from wander to chase
     dropBomb: false, // drops bombs?
     shellsAllowed: 5, //how many shells can it show
-    shootTime: 60,  //how often it shoot every 1 seconds
+    shootTime: 60, //how often it shoot every 1 seconds
     viewRange: 200, //view range for how close has to be to shoot missles
     // other settings...
   };
@@ -340,7 +342,7 @@ function draw() {
         bombs[i].display();
       }
 
-            //draw shells
+      //draw shells
       for (let i = 0; i < shells.length; i++) {
         if (shells[i].fire === 1) {
           shells[i].draw();
@@ -348,7 +350,7 @@ function draw() {
           shells[i].checkCollision();
         }
       }
-      
+
       //draw objects and tanks
       //for testing i can stop drawing whenever
       const allObjects = [tank, ...enemyTanks, ...tilemap];
@@ -377,14 +379,13 @@ function draw() {
         }
       }
 
-      //draw shell particles: 
-            for (let i = 0; i < shells.length; i++) {
-                      shells[i].updateParticles();
+      //draw shell particles:
+      for (let i = 0; i < shells.length; i++) {
+        shells[i].updateParticles();
         if (shells[i].kill === 1) {
           shells.splice(i, 1);
         }
-            }
-
+      }
 
       //walls for debugging
       // walls[0].draw();
@@ -405,10 +406,12 @@ function draw() {
       image(assets[19], 0, 0, width, height);
       fill(235, 172, 0);
       stroke(0);
+      textAlign(LEFT, CENTER);
+
       textSize(25);
 
-      text(level, 355, 574);
-      text(lives, 540, 574);
+      text(level, 355, 568);
+      text(lives, 540, 568);
       noStroke();
 
       //             //debug to draw the tiles the ai tanks can see in the graph
@@ -467,14 +470,30 @@ function draw() {
       levelTransition = true;
       levelTimer = frameCount + 90;
     } else {
-      if (frameCount > levelTimer) {
+      if (frameCount > levelTimer && levelScreen && !gameOver) {
         levelTransition = false;
+
+        levelScreen = false;
+        resetLevel();
+      } else if (frameCount > levelTimer) {
+        levelScreen = true;
+        levelTimer = frameCount + 200;
         if (level < numberOfLevels) {
           level++;
-          resetLevel();
         } else {
           gameOver = true;
         }
+      }
+      if (levelScreen) {
+        image(assets[20], 0, 0, 800, 600);
+        fill(235, 172, 0);
+        stroke(0);
+        textAlign(LEFT, CENTER);
+
+        textSize(50);
+
+        text(level, 355, 340);
+        text(lives, 600, 335);
       }
     }
   }
@@ -734,9 +753,9 @@ var tileObj = function (x, y, t) {
 };
 tileObj.prototype.display = function () {
   if (this.t == 0) {
-    image(assets[14], this.x + 13, this.y, 47, 80);
+    image(assets[14], this.x + 13, this.y, 45, 80);
   } else if (this.t == 1) {
-    image(assets[15], this.x + 13, this.y, 47, 80);
+    image(assets[15], this.x + 13, this.y, 45, 80);
   } else if (this.t == 2) {
     image(assets[16], this.x - 15, this.y, 80, 80);
   }
@@ -946,6 +965,7 @@ class TankObj {
   draw() {
     push();
     translate(this.position.x, this.position.y);
+    push();
     rotate(this.rotation);
     noStroke();
 
@@ -1069,8 +1089,18 @@ class TankObj {
     rect(-15, -10, 5, 20);
     rect(10, -10, 5, 20);
     rect(20, -10, 5, 20);
+
     pop();
 
+    if (level == 4) {
+      stroke(0);
+      fill(255, 0, 0);
+      rect(-30, -60, 60, 10, 20);
+      fill(0, 255, 0);
+      noStroke();
+      rect(-29, -59, (58 / 5) * this.levelHealth, 8, 20);
+    }
+    pop();
     //debug end of barel
     // fill(0, 255, 0);
     // ellipse(this.barrelEndPosition.x, this.barrelEndPosition.y, 3, 3);
@@ -1856,7 +1886,7 @@ class shellObj {
     // Check for tank self-hit, only if 5 frames have passed since the shell was created
     if (frameCount - this.currentFrame > 5) {
       if (this.hits(tank, thisCorners).length > 0) {
-       // console.log("HIT OWN TANK");
+        // console.log("HIT OWN TANK");
         if (this.fire === 1) {
           this.fire = 0;
           this.tank.bulletsFired -= 1;
