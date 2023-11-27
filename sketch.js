@@ -11,6 +11,7 @@ let isHovering = false;
 let backgroundCanvas;
 let drawBackground = true;
 var assets = [];
+var sounds = [];
 var mousePressedVar = false;
 var displayInstructions = false;
 var gameStart = false;
@@ -31,6 +32,7 @@ var gameOver = false;
 var levelScreen = false;
 var powerUps = []
 var shieldTime = 600;
+var music = false;
 function preload() {
   assets.push(loadImage("TitleText.png")); //0
   assets.push(loadImage("StartGameButton.png")); //1
@@ -53,6 +55,16 @@ function preload() {
   assets.push(loadImage("BombUnlit.png")); //18
   assets.push(loadImage("Overlay.png")); //19
   assets.push(loadImage("levelScreen.png")); //20
+  sounds.push(loadSound('shot.wav'));
+    sounds.push(loadSound('bomb.wav'));
+      sounds.push(loadSound('bounce.wav'));
+       sounds.push(loadSound('poof.wav'));
+sounds.push(loadSound('place.wav'));
+sounds.push(loadSound('explosion.wav'));
+  sounds.push(loadSound('levelup.wav'));
+  sounds.push(loadSound('music.m4a'));
+
+
 }
 
 var tilemap1 = [
@@ -234,7 +246,12 @@ function mouseReleased() {
 function setup() {
   createCanvas(800, 600);
   angleMode(RADIANS);
+  if(!music){
+    music = true;
+    sounds[7].setVolume(0.3);
+  sounds[7].loop();
 
+  }
   oneDegree = PI / 180;
   twoDegrees = PI / 90;
   angle179 = PI - oneDegree;
@@ -243,7 +260,6 @@ function setup() {
   target = new TargetObj(createVector(0, 0));
   targetPos = new targetObj(0, 0);
   finalDest = new targetObj(0, 0);
-
   //tank persoanilitys
   //normal generic tank we have been working with
   redTank = {
@@ -480,19 +496,19 @@ function draw() {
     } else {
       if (frameCount > levelTimer && levelScreen && !gameOver) {
         levelTransition = false;
-
         levelScreen = false;
         resetLevel();
       } else if (frameCount > levelTimer) {
         levelScreen = true;
         levelTimer = frameCount + 200;
+        sounds[6].play();
         if (level < numberOfLevels) {
           level++;
         } else {
           gameOver = true;
         }
       }
-      if (levelScreen) {
+      if (levelScreen && !gameOver) {
         image(assets[20], 0, 0, 800, 600);
         fill(235, 172, 0);
         stroke(0);
@@ -1398,6 +1414,7 @@ class TankObj {
       currFrameCount < frameCount - 10 &&
       this.bulletsFired < 5
     ) {
+      sounds[0].play();
       shells.push(
         new shellObj(
           this.barrelEndPosition.x,
@@ -1942,6 +1959,7 @@ class shellObj {
           this.fire === 1 &&
           this.hits(shells[i], thisCorners).length > 0
         ) {
+             sounds[3].play();
           this.fire = 0;
           this.tank.bulletsFired -= 1;
           this.createMiniExplosion();
@@ -1994,10 +2012,12 @@ class shellObj {
           this.createMiniExplosion();
           this.fire = 0;
           this.tank.bulletsFired -= 1;
+                       sounds[3].play();
+
           return;
         } else {
           const intersectingEdges = new Set();
-
+          sounds[2].play();
           // Store intersecting edge pairs as sorted, concatenated strings in a Set
           for (const index of edges) {
             const sortedEdge = index.slice().sort(); // Sort the edge pair
@@ -2274,6 +2294,7 @@ class explosionObj {
       this.particles.push(new explosionParticleObj(x, y));
     }
     this.timeLeft = 170;
+    sounds[5].play();
   }
 
   draw() {
@@ -2850,6 +2871,7 @@ class enemyTankObj {
       ) {
         this.currentFrame = frameCount;
         this.bulletsFired += 1;
+        sounds[0].play();
         //search here
         shells.push(
           new shellObj(
@@ -3260,6 +3282,7 @@ var bombObj = function (x, y) {
   this.explodeTime = frameCount + 360;
   this.interval = 60;
   this.intervalCount = 0;
+  sounds[4].play();
 };
 
 bombObj.prototype.display = function () {
@@ -3276,13 +3299,17 @@ bombObj.prototype.display = function () {
     image(assets[17], this.x, this.y, 25, 20);
   } else {
     image(assets[18], this.x, this.y, 25, 20);
+
   }
   if (this.intervalCount > this.interval) {
     this.intervalCount = 0;
   }
   this.intervalCount++;
-
+if (framesLeft == 50) {
+      sounds[1].play();
+  }
   if (framesLeft <= 0) {
+    
     this.explode(); // Call the explode method
   }
 };
