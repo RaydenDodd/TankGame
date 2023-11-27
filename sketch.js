@@ -187,21 +187,21 @@ var tilemap7 = [
   "",
   " wwwwwwwwwwwwwwwww",
   " w         w     w",
-  " w    h    b     w",
-  " w  p      b  s  w",
+  " w         b     w",
+  " w  p    h b  s  w",
   " wbbbbb    b     w c",
   " w         w  g  w",
   " w         w     w",
   " w        www    w",
   " w               w",
   " w    w h        w",
-  " w    w    g     w",
+  " w    w          w",
   " w    w       bbbw",
-  " w h  w          w",
+  " w h  w   g      w",
   "cw    w      s   w",
-  " w    wbbbbb     w",
-  " w  y       y    w",
-  " w               w",
+  " w    wbbbb      w",
+  " w  y            w",
+  " w             y w",
   " wwwwwwwwwwwwwwwww",
 ];
 
@@ -226,7 +226,15 @@ var tilemap10 = [
   " w   p           w",
   " wwwwwwwwwwwwwwwww",
 ];
-var tilemaps = [tilemap1, tilemap2, tilemap3, tilemap4, tilemap5, tilemap6, tilemap7];
+var tilemaps = [
+  tilemap1,
+  tilemap2,
+  tilemap3,
+  tilemap4,
+  tilemap5,
+  tilemap6,
+  tilemap7,
+];
 
 //key and mouse controls
 let keys = {}; // Object to store key states
@@ -2854,6 +2862,14 @@ class enemyTankObj {
           ) <= this.viewRange
         ) {
           var edge = hits(tile, shellTrajectory, 0, true);
+          if (edge.length > 0) {
+            edges.push(edge);
+          }
+        }
+      }
+      for (let tank of enemyTanks) {
+        if (tank !== this) {
+          var edge = hits(tank, shellTrajectory, 0, true);
           if (edge.length > 0) {
             edges.push(edge);
           }
