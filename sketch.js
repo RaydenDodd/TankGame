@@ -11,7 +11,6 @@ let isHovering = false;
 let backgroundCanvas;
 let drawBackground = true;
 var assets = [];
-var sounds = [];
 var mousePressedVar = false;
 var displayInstructions = false;
 var gameStart = false;
@@ -30,9 +29,8 @@ var levelTransition = false;
 var levelTimer = 0;
 var gameOver = false;
 var levelScreen = false;
-var powerUps = []
+var powerUps = [];
 var shieldTime = 600;
-var music = false;
 function preload() {
   assets.push(loadImage("TitleText.png")); //0
   assets.push(loadImage("StartGameButton.png")); //1
@@ -55,16 +53,6 @@ function preload() {
   assets.push(loadImage("BombUnlit.png")); //18
   assets.push(loadImage("Overlay.png")); //19
   assets.push(loadImage("levelScreen.png")); //20
-  sounds.push(loadSound('shot.wav'));
-    sounds.push(loadSound('bomb.wav'));
-      sounds.push(loadSound('bounce.wav'));
-       sounds.push(loadSound('poof.wav'));
-sounds.push(loadSound('place.wav'));
-sounds.push(loadSound('explosion.wav'));
-  sounds.push(loadSound('levelup.wav'));
-  sounds.push(loadSound('music.m4a'));
-
-
 }
 
 var tilemap1 = [
@@ -246,12 +234,7 @@ function mouseReleased() {
 function setup() {
   createCanvas(800, 600);
   angleMode(RADIANS);
-  if(!music){
-    music = true;
-    sounds[7].setVolume(0.3);
-  sounds[7].loop();
 
-  }
   oneDegree = PI / 180;
   twoDegrees = PI / 90;
   angle179 = PI - oneDegree;
@@ -260,6 +243,7 @@ function setup() {
   target = new TargetObj(createVector(0, 0));
   targetPos = new targetObj(0, 0);
   finalDest = new targetObj(0, 0);
+
   //tank persoanilitys
   //normal generic tank we have been working with
   redTank = {
@@ -366,13 +350,11 @@ function draw() {
           shells[i].draw();
           shells[i].move();
           shells[i].checkCollision();
-
         }
       }
-      
-      for (const powerUp of powerUps){
-            powerUp.draw();
-        
+
+      for (const powerUp of powerUps) {
+        powerUp.draw();
       }
 
       //draw objects and tanks
@@ -404,12 +386,12 @@ function draw() {
           obj.display();
         }
       }
- for (let i = 0; i < shells.length; i++) {
-                shells[i].updateParticles();
+      for (let i = 0; i < shells.length; i++) {
+        shells[i].updateParticles();
         if (shells[i].kill === 1) {
           shells.splice(i, 1);
         }
- }
+      }
 
       //walls for debugging
       // walls[0].draw();
@@ -496,19 +478,19 @@ function draw() {
     } else {
       if (frameCount > levelTimer && levelScreen && !gameOver) {
         levelTransition = false;
+
         levelScreen = false;
         resetLevel();
       } else if (frameCount > levelTimer) {
         levelScreen = true;
         levelTimer = frameCount + 200;
-        sounds[6].play();
         if (level < numberOfLevels) {
           level++;
         } else {
           gameOver = true;
         }
       }
-      if (levelScreen && !gameOver) {
+      if (levelScreen) {
         image(assets[20], 0, 0, 800, 600);
         fill(235, 172, 0);
         stroke(0);
@@ -720,11 +702,11 @@ function initializeTileMap(num) {
           graph[i][j] = 0;
           break;
         case "s":
-          powerUps.push(new shieldPowerUpObj (j * 40, i * 28));
+          powerUps.push(new shieldPowerUpObj(j * 40, i * 28));
           graph[i][j] = 0;
           break;
-                  case "h":
-          powerUps.push(new healthPowerUpObj (j * 40, i * 28));
+        case "h":
+          powerUps.push(new healthPowerUpObj(j * 40, i * 28));
           graph[i][j] = 0;
           break;
         case "p":
@@ -981,8 +963,6 @@ class TankObj {
     this.bulletsFired = 0;
     this.bombsAllowed = 5;
     this.levelHealth = 100; //for bullets hits
-    
-    
 
     this.currentFrame = frameCount;
     this.colorMain = color(169, 188, 191);
@@ -992,13 +972,13 @@ class TankObj {
       green(this.colorMain) - 34,
       blue(this.colorMain) - 29
     );
-     this.colorSecondOrginal = this.colorSecond;
+    this.colorSecondOrginal = this.colorSecond;
     //trakcs
     this.track = new TrackObj();
     tracks.push(this.track);
-    
+
     //powerups
-    this.currentFrameShield = frameCount;//for flashing of tank color
+    this.currentFrameShield = frameCount; //for flashing of tank color
     this.shieldFrame = frameCount; //for length of shield
     this.shield = false; //has shei;d
   }
@@ -1010,21 +990,24 @@ class TankObj {
     rotate(this.rotation);
     noStroke();
 
-      if (this.shield) {
-    if ( this.currentFrameShield< frameCount- 20) {
-      // Add white to this.colorMain
-      let flashingColor = lerpColor(this.colorMain, color(255, 255, 255), 0.7);
-      this.colorMain =flashingColor;
-      this.colorSecond =flashingColor;
-      this.currentFrameShield = frameCount;
-    } else {
-      // Use the original color
-      this.colorMain = this.colorOrginal;
-      this.colorSecond =this.colorSecondOrginal;
-      
+    if (this.shield) {
+      if (this.currentFrameShield < frameCount - 20) {
+        // Add white to this.colorMain
+        let flashingColor = lerpColor(
+          this.colorMain,
+          color(255, 255, 255),
+          0.7
+        );
+        this.colorMain = flashingColor;
+        this.colorSecond = flashingColor;
+        this.currentFrameShield = frameCount;
+      } else {
+        // Use the original color
+        this.colorMain = this.colorOrginal;
+        this.colorSecond = this.colorSecondOrginal;
+      }
     }
-  }
-    
+
     //move tracks when tank moving
     var ta = 0; //track adjustment
     if (this.moving == 1 && this.trackPosition === -1) {
@@ -1154,8 +1137,8 @@ class TankObj {
       rect(-30, -60, 60, 10, 20);
       fill(0, 255, 0);
       noStroke();
-    let greenBarWidth = (58 / 100) * this.levelHealth;
-    rect(-29, -59, greenBarWidth, 8, 20); // Inner green rectangle (current health)
+      let greenBarWidth = (58 / 100) * this.levelHealth;
+      rect(-29, -59, greenBarWidth, 8, 20); // Inner green rectangle (current health)
     }
     pop();
     //debug end of barel
@@ -1163,8 +1146,8 @@ class TankObj {
     // ellipse(this.barrelEndPosition.x, this.barrelEndPosition.y, 3, 3);
     // Now, endX and endY represent the position at the end of the turret, 47.5 pixels away from the center
   }
-  powerUps(){
-    if(this.shieldFrame < frameCount - shieldTime){
+  powerUps() {
+    if (this.shieldFrame < frameCount - shieldTime) {
       this.shield = false;
     }
   }
@@ -1414,7 +1397,6 @@ class TankObj {
       currFrameCount < frameCount - 10 &&
       this.bulletsFired < 5
     ) {
-      sounds[0].play();
       shells.push(
         new shellObj(
           this.barrelEndPosition.x,
@@ -1450,14 +1432,14 @@ class TankObj {
         //this.velocity *= 0.2;
       }
     }
-for (let i = powerUps.length - 1; i >= 0; i--) {
-  var edge = hits(powerUps[i], thisCorners, 1, false);
-  if (edge.length !== 0) {
-    powerUps[i].executePowerUp(this);
-    // Splice the power-up from the array after it's executed
-    powerUps.splice(i, 1);
-  }
-}
+    for (let i = powerUps.length - 1; i >= 0; i--) {
+      var edge = hits(powerUps[i], thisCorners, 1, false);
+      if (edge.length !== 0) {
+        powerUps[i].executePowerUp(this);
+        // Splice the power-up from the array after it's executed
+        powerUps.splice(i, 1);
+      }
+    }
 
     //if didnt find collision then set all positions to true
     if (!this.foundCollision) {
@@ -1913,32 +1895,30 @@ class shellObj {
           if (this.fire === 1) {
             this.createMiniExplosion();
             if (this.shellType === 0 || this.shellType === 1) {
-
-              if(!enemyTanks[i].shield){
-              enemyTanks[i].levelHealth -= 100;
-              if (enemyTanks[i].levelHealth <= 0) {
-                enemyTanks.splice(i, 1);
-                              explosions.push(
-                new explosionObj(
-                  enemyTanks[i].position.x,
-                  enemyTanks[i].position.y
-                )
-              );
-              }
-            
+              if (!enemyTanks[i].shield) {
+                enemyTanks[i].levelHealth -= 100;
+                if (enemyTanks[i].levelHealth <= 0) {
+                  explosions.push(
+                    new explosionObj(
+                      enemyTanks[i].position.x,
+                      enemyTanks[i].position.y
+                    )
+                  );
+                  enemyTanks.splice(i, 1);
+                }
               }
             } else if (this.shellType === 2) {
-              if(!enemyTanks[i].shield){
-              enemyTanks[i].levelHealth -= 20;
-              if (enemyTanks[i].levelHealth <= 0) {
-                enemyTanks.splice(i, 1);
-                              explosions.push(
-                new explosionObj(
-                  enemyTanks[i].position.x,
-                  enemyTanks[i].position.y
-                )
-              );
-              }
+              if (!enemyTanks[i].shield) {
+                enemyTanks[i].levelHealth -= 20;
+                if (enemyTanks[i].levelHealth <= 0) {
+                  explosions.push(
+                    new explosionObj(
+                      enemyTanks[i].position.x,
+                      enemyTanks[i].position.y
+                    )
+                  );
+                  enemyTanks.splice(i, 1);
+                }
               }
             }
             this.fire = 0;
@@ -1959,7 +1939,6 @@ class shellObj {
           this.fire === 1 &&
           this.hits(shells[i], thisCorners).length > 0
         ) {
-             sounds[3].play();
           this.fire = 0;
           this.tank.bulletsFired -= 1;
           this.createMiniExplosion();
@@ -1976,24 +1955,26 @@ class shellObj {
       if (this.hits(tank, thisCorners).length > 0) {
         // console.log("HIT OWN TANK");
         if (this.fire === 1) {
-                      this.createMiniExplosion();
+          this.createMiniExplosion();
           this.fire = 0;
           this.tank.bulletsFired -= 1;
           if (this.shellType === 0 || this.shellType === 1) {
-           
-            if(!tank.shield){
+            if (!tank.shield) {
               tank.levelHealth -= 100;
               if (tank.levelHealth <= 0) {
-                 explosions.push(new explosionObj(tank.position.x, tank.position.y));
+                explosions.push(
+                  new explosionObj(tank.position.x, tank.position.y)
+                );
                 levelOver = -1;
               }
             }
           } else if (this.shellType === 2) {
-
-            if(!tank.shield){
+            if (!tank.shield) {
               tank.levelHealth -= 20;
               if (tank.levelHealth <= 0) {
-                 explosions.push(new explosionObj(tank.position.x, tank.position.y));
+                explosions.push(
+                  new explosionObj(tank.position.x, tank.position.y)
+                );
                 levelOver = -1;
               }
             }
@@ -2012,12 +1993,10 @@ class shellObj {
           this.createMiniExplosion();
           this.fire = 0;
           this.tank.bulletsFired -= 1;
-                       sounds[3].play();
-
           return;
         } else {
           const intersectingEdges = new Set();
-          sounds[2].play();
+
           // Store intersecting edge pairs as sorted, concatenated strings in a Set
           for (const index of edges) {
             const sortedEdge = index.slice().sort(); // Sort the edge pair
@@ -2294,7 +2273,6 @@ class explosionObj {
       this.particles.push(new explosionParticleObj(x, y));
     }
     this.timeLeft = 170;
-    sounds[5].play();
   }
 
   draw() {
@@ -2355,7 +2333,7 @@ class enemyTankObj {
       alpha(this.colorMain)
     );
     this.colorOrginal = this.colorMain;
-     this.colorSecondOrginal = this.colorSecond;
+    this.colorSecondOrginal = this.colorSecond;
     this.currentFrameShield = frameCount;
     this.angleNonAbs = 0;
     this.track = new TrackObj(x, y, 60);
@@ -2409,12 +2387,11 @@ class enemyTankObj {
     this.backward = false;
     this.right = false;
     this.left = false;
-    
-        //powerups
-    this.currentFrameShield = frameCount;//for flashing of tank color
+
+    //powerups
+    this.currentFrameShield = frameCount; //for flashing of tank color
     this.shieldFrame = frameCount; //for length of shield
     this.shield = false; //has shei;d
-    
   }
 
   draw() {
@@ -2423,21 +2400,24 @@ class enemyTankObj {
     rotate(this.rotation);
     noStroke();
 
-      if (this.shield) {
-    if ( this.currentFrameShield< frameCount- 20) {
-      // Add white to this.colorMain
-      let flashingColor = lerpColor(this.colorMain, color(255, 255, 255), 0.7);
-      this.colorMain =flashingColor;
-      this.colorSecond =flashingColor;
-      this.currentFrameShield = frameCount;
-    } else {
-      // Use the original color
-      this.colorMain = this.colorOrginal;
-      this.colorSecond =this.colorSecondOrginal;
-      
+    if (this.shield) {
+      if (this.currentFrameShield < frameCount - 20) {
+        // Add white to this.colorMain
+        let flashingColor = lerpColor(
+          this.colorMain,
+          color(255, 255, 255),
+          0.7
+        );
+        this.colorMain = flashingColor;
+        this.colorSecond = flashingColor;
+        this.currentFrameShield = frameCount;
+      } else {
+        // Use the original color
+        this.colorMain = this.colorOrginal;
+        this.colorSecond = this.colorSecondOrginal;
+      }
     }
-  }
-    
+
     //move tracks when tank moving
     var ta = 0; //track adjustment
     if (this.moving == 1 && this.trackPosition === -1) {
@@ -2581,8 +2561,8 @@ class enemyTankObj {
     // ellipse(this.barrelEndPosition.x, this.barrelEndPosition.y, 3, 3);
     // Now, endX and endY represent the position at the end of the turret, 47.5 pixels away from the center
   }
-    powerUps(){
-    if(this.shieldFrame < frameCount - shieldTime){
+  powerUps() {
+    if (this.shieldFrame < frameCount - shieldTime) {
       this.shield = false;
     }
   }
@@ -2864,14 +2844,13 @@ class enemyTankObj {
       //less than 5 bullets fire
 
       if (
-        distance <= 200 &&
+        distance <= this.viewRange &&
         edges.length === 0 &&
         this.currentFrame < frameCount - this.shootTime &&
         this.bulletsFired < this.shellsAllowed
       ) {
         this.currentFrame = frameCount;
         this.bulletsFired += 1;
-        sounds[0].play();
         //search here
         shells.push(
           new shellObj(
@@ -2918,13 +2897,13 @@ class enemyTankObj {
       }
     }
     for (let i = powerUps.length - 1; i >= 0; i--) {
-  var edge = hits(powerUps[i], thisCorners, 1, false);
-  if (edge.length !== 0) {
-    powerUps[i].executePowerUp(this);
-    // Splice the power-up from the array after it's executed
-    powerUps.splice(i, 1);
-  }
-}
+      var edge = hits(powerUps[i], thisCorners, 1, false);
+      if (edge.length !== 0) {
+        powerUps[i].executePowerUp(this);
+        // Splice the power-up from the array after it's executed
+        powerUps.splice(i, 1);
+      }
+    }
     if (!this.foundCollision) {
       this.moveForward = true;
       this.moveRight = true;
@@ -3282,7 +3261,6 @@ var bombObj = function (x, y) {
   this.explodeTime = frameCount + 360;
   this.interval = 60;
   this.intervalCount = 0;
-  sounds[4].play();
 };
 
 bombObj.prototype.display = function () {
@@ -3299,17 +3277,13 @@ bombObj.prototype.display = function () {
     image(assets[17], this.x, this.y, 25, 20);
   } else {
     image(assets[18], this.x, this.y, 25, 20);
-
   }
   if (this.intervalCount > this.interval) {
     this.intervalCount = 0;
   }
   this.intervalCount++;
-if (framesLeft == 50) {
-      sounds[1].play();
-  }
+
   if (framesLeft <= 0) {
-    
     this.explode(); // Call the explode method
   }
 };
@@ -3339,16 +3313,14 @@ bombObj.prototype.explode = function () {
     dist(tank.position.x, tank.position.y, this.x, this.y) <= explosionRadius
   ) {
     explosions.push(new explosionObj(tank.position.x, tank.position.y));
-    if(!tank.shield){
-    tank.levelHealth -= 200;
-    if(tank.levelHealth <= 0 ){
-          levelOver = -1;
-    }
-    }
-    else{
+    if (!tank.shield) {
+      tank.levelHealth -= 200;
+      if (tank.levelHealth <= 0) {
+        levelOver = -1;
+      }
+    } else {
       tank.shield = false;
     }
-
   }
 
   // Check and remove any enemy tanks within the explosion radius
@@ -3361,16 +3333,14 @@ bombObj.prototype.explode = function () {
       explosions.push(
         new explosionObj(enemyTanks[i].position.x, enemyTanks[i].position.y)
       );
-      if(!enemyTanks[i].shield){
-          enemyTanks[i].levelHealth -= 200;
-    if(enemyTanks[i].levelHealth <= 0 ){
+      if (!enemyTanks[i].shield) {
+        enemyTanks[i].levelHealth -= 200;
+        if (enemyTanks[i].levelHealth <= 0) {
           enemyTanks.splice(i, 1); // Remove the enemy tank from the array
-    }
-      }
-      else{
+        }
+      } else {
         enemyTanks[i].shield = false;
       }
-      
     }
   }
 
@@ -3755,9 +3725,6 @@ function updateEnemyTanks() {
   //}
 }
 
-
-
-
 //power ups
 /////////////////////////////////////////////////////////////////////////
 class shieldPowerUpObj {
@@ -3771,26 +3738,25 @@ class shieldPowerUpObj {
   draw() {
     push(); // Save the current drawing state
     translate(this.x, this.y); // Move the origin to this.x and this.y
-    fill(0,0,255);
+    fill(0, 0, 255);
     // Draw the shield in a 40x20 space centered at (0,0) after translation
     // This is a simple representation; you can design the shield as you like
     ellipse(0, 0, 20, 20); // Drawing an ellipse as a placeholder for the shield
 
     pop(); // Restore the original drawinwg state
   }
-  executePowerUp(thisTank){
+  executePowerUp(thisTank) {
     thisTank.shield = true;
     thisTank.sheildFrame = frameCount;
   }
-    getCornerPoints() {
+  getCornerPoints() {
     // Calculate the coordinates of the four corners
     const corners = [
       [
-createVector(this.x - this.w / 2, this.y - this.h / 2),
-createVector(this.x + this.w / 2, this.y - this.h / 2),
-createVector(this.x + this.w / 2, this.y + this.h / 2),
-createVector(this.x - this.w / 2, this.y + this.h / 2),
-
+        createVector(this.x - this.w / 2, this.y - this.h / 2),
+        createVector(this.x + this.w / 2, this.y - this.h / 2),
+        createVector(this.x + this.w / 2, this.y + this.h / 2),
+        createVector(this.x - this.w / 2, this.y + this.h / 2),
       ],
     ];
     //printCorners(corners); // Use this for debugging if needed
@@ -3808,29 +3774,27 @@ class healthPowerUpObj {
   draw() {
     push(); // Save the current drawing state
     translate(this.x, this.y); // Move the origin to this.x and this.y
-    fill(255,0,0);
+    fill(255, 0, 0);
     // Draw the shield in a 40x20 space centered at (0,0) after translation
     // This is a simple representation; you can design the shield as you like
     ellipse(0, 0, 20, 20); // Drawing an ellipse as a placeholder for the shield
 
     pop(); // Restore the original drawinwg state
   }
-  executePowerUp(thisTank){
+  executePowerUp(thisTank) {
     thisTank.levelHealth += 100;
   }
-    getCornerPoints() {
+  getCornerPoints() {
     // Calculate the coordinates of the four corners
     const corners = [
       [
-createVector(this.x - this.w / 2, this.y - this.h / 2),
-createVector(this.x + this.w / 2, this.y - this.h / 2),
-createVector(this.x + this.w / 2, this.y + this.h / 2),
-createVector(this.x - this.w / 2, this.y + this.h / 2),
-
+        createVector(this.x - this.w / 2, this.y - this.h / 2),
+        createVector(this.x + this.w / 2, this.y - this.h / 2),
+        createVector(this.x + this.w / 2, this.y + this.h / 2),
+        createVector(this.x - this.w / 2, this.y + this.h / 2),
       ],
     ];
     //printCorners(corners); // Use this for debugging if needed
     return corners;
   }
 }
-
