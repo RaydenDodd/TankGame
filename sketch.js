@@ -57,6 +57,8 @@ function preload() {
   assets.push(loadImage("BombUnlit.png")); //18
   assets.push(loadImage("Overlay.png")); //19
   assets.push(loadImage("levelScreen.png")); //20
+  assets.push(loadImage("health.png")); //21
+  assets.push(loadImage("sheild.png")); //22
   sounds.push(loadSound('shot.wav'));
   sounds.push(loadSound('bomb.wav'));
     sounds.push(loadSound('bounce.wav'));
@@ -65,6 +67,7 @@ sounds.push(loadSound('place.wav'));
 sounds.push(loadSound('explosion.wav'));
 sounds.push(loadSound('levelup.wav'));
 sounds.push(loadSound('music.m4a'));
+  sounds.push(loadSound('powerup.wav'));
 }
 
 var tilemap1 = [
@@ -646,7 +649,6 @@ function draw() {
       levelTransition = true;
       lives--;
       levelTimer = frameCount + 90;
-      sounds[6].play();
     } else {
       if (frameCount > levelTimer) {
         levelTransition = false;
@@ -676,6 +678,8 @@ function draw() {
       } else if (frameCount > levelTimer) {
         levelScreen = true;
         levelTimer = frameCount + 200;
+                    sounds[6].play();
+
         if (level < numberOfLevels) {
           level++;
         } else {
@@ -2141,6 +2145,7 @@ class shellObj {
             }
             this.fire = 0;
             this.tank.bulletsFired -= 1;
+
             return;
           }
         }
@@ -2175,7 +2180,6 @@ class shellObj {
            this.createMiniExplosion();
           this.fire = 0;
           this.tank.bulletsFired -= 1;
-          sounds[3].play();
            bomb.explode();
          }
        }
@@ -2225,6 +2229,8 @@ class shellObj {
           this.createMiniExplosion();
           this.fire = 0;
           this.tank.bulletsFired -= 1;
+                                  sounds[3].play();
+
           return;
         } else {
           const intersectingEdges = new Set();
@@ -3554,7 +3560,7 @@ const corners = [[
   createVector(this.x, this.y + this.h) // Bottom-left corner
   ]
 ];
-    printCorners(corners); // Use this for debugging if needed
+    //printCorners(corners); // Use this for debugging if needed
     return corners;
 };
 
@@ -3563,7 +3569,6 @@ bombObj.prototype.explode = function () {
   explosions.push(new explosionObj(this.x+(this.w/2), this.y+(this.h/2)));
   // Calculate the explosion radius
   const explosionRadius = 80;
-  sounds[4].play();
 
   // Check distance of each tile in tilemap and remove if within explosion radius
   for (let i = tilemap.length - 1; i >= 0; i--) {
@@ -4009,16 +4014,15 @@ class shieldPowerUpObj {
   draw() {
     push(); // Save the current drawing state
     translate(this.x, this.y); // Move the origin to this.x and this.y
-    fill(0, 0, 255);
-    // Draw the shield in a 40x20 space centered at (0,0) after translation
-    // This is a simple representation; you can design the shield as you like
-    ellipse(0, 0, 20, 20); // Drawing an ellipse as a placeholder for the shield
+    image(assets[22], -20, -20, 40, 40);
 
     pop(); // Restore the original drawinwg state
   }
   executePowerUp(thisTank) {
     thisTank.shield = true;
     thisTank.shieldFrame = frameCount;
+        sounds[8].play();
+
   }
   getCornerPoints() {
     // Calculate the coordinates of the four corners
@@ -4045,15 +4049,14 @@ class healthPowerUpObj {
   draw() {
     push(); // Save the current drawing state
     translate(this.x, this.y); // Move the origin to this.x and this.y
-    fill(255, 0, 0);
-    // Draw the shield in a 40x20 space centered at (0,0) after translation
-    // This is a simple representation; you can design the shield as you like
-    ellipse(0, 0, 20, 20); // Drawing an ellipse as a placeholder for the shield
+    image(assets[21], -20, -20, 40, 40);
+
 
     pop(); // Restore the original drawinwg state
   }
   executePowerUp(thisTank) {
     thisTank.levelHealth += 100;
+    sounds[8].play();
   }
   getCornerPoints() {
     // Calculate the coordinates of the four corners
