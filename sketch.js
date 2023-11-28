@@ -11,6 +11,7 @@ let isHovering = false;
 let backgroundCanvas;
 let drawBackground = true;
 var assets = [];
+var sounds = [];
 var mousePressedVar = false;
 var displayInstructions = false;
 var gameStart = false;
@@ -22,7 +23,7 @@ var explosions = [];
 var tilemapChanged = false;
 var level = 1;
 var lives = 3;
-var numberOfLevels = 7;
+var numberOfLevels = 9;
 var walls = [];
 var tracks = [];
 var levelTransition = false;
@@ -31,6 +32,9 @@ var gameOver = false;
 var levelScreen = false;
 var powerUps = [];
 var shieldTime = 600;
+var music = false;
+var tilemapWidth = 20;
+var tilemapHeight = 19;
 function preload() {
   assets.push(loadImage("TitleText.png")); //0
   assets.push(loadImage("StartGameButton.png")); //1
@@ -53,6 +57,14 @@ function preload() {
   assets.push(loadImage("BombUnlit.png")); //18
   assets.push(loadImage("Overlay.png")); //19
   assets.push(loadImage("levelScreen.png")); //20
+  sounds.push(loadSound('shot.wav'));
+  sounds.push(loadSound('bomb.wav'));
+    sounds.push(loadSound('bounce.wav'));
+     sounds.push(loadSound('poof.wav'));
+sounds.push(loadSound('place.wav'));
+sounds.push(loadSound('explosion.wav'));
+sounds.push(loadSound('levelup.wav'));
+sounds.push(loadSound('music.m4a'));
 }
 
 var tilemap1 = [
@@ -125,7 +137,7 @@ var tilemap4 = [
   " wwwwwwwwwwwwwwwww",
   " w               w",
   " w               w",
-  " w               w",
+  " w        h      w",
   " w               w c",
   " w    w    w     w",
   " w    w    w  u  w",
@@ -201,9 +213,53 @@ var tilemap7 = [
   "cw    w      s   w",
   " w    wbbbb      w",
   " w  y            w",
-  " w             y w",
+  " w       u     y w",
   " wwwwwwwwwwwwwwwww",
 ];
+var tilemap8 = [
+  " wwwwwwwwwwwwwwwww",
+  " w               w",
+  " w               w",
+  " w   j   h   j   w",
+  " w               w",
+  " w h wwwbbbwww h w",
+  " w   w       w   w",
+  " w   w       w   w",
+  " w   w s p  sw   w",
+  " w   w       w   w",
+  " w   w h    hw   w",
+  " w   wwwbbbwww   w",
+  " w               w",
+  " w bbb       bbb w",
+  " w        h      w",
+  " w    h       j  w",
+  " w    g          w",
+  " w j  wwwwwwwww  w",
+  " wwwwwwwwwwwwwwwww",
+];
+var tilemap9 = [
+  " wwwwwwwwwwwwwwwwww",
+  " w                w",
+  " w                w",
+  " w   h   p   h    w",
+  " w   wwwbbbwww    w",
+  " w                w",       
+  " w                w",
+  " w                w",
+  " w   w s    sw    w",
+  " w   w       w    w",
+  " w  hw h    hw h  w",
+  " w   wwwbbbwww    w",
+  " w                w",
+  " w                w",
+  " w                w",
+  " w  u         u   w",
+  " w                w",
+  " w    u   u   u   w",
+  " wwwwwwwwwwwwwwwww",
+];
+
+
 
 var tilemap10 = [
   "",
@@ -234,6 +290,8 @@ var tilemaps = [
   tilemap5,
   tilemap6,
   tilemap7,
+  tilemap8,
+  tilemap9
 ];
 
 //key and mouse controls
@@ -263,6 +321,12 @@ function mouseReleased() {
 function setup() {
   createCanvas(800, 600);
   angleMode(RADIANS);
+  if(!music){
+    music = true;
+    sounds[7].setVolume(0.3);
+  sounds[7].loop();
+
+  }
 
   oneDegree = PI / 180;
   twoDegrees = PI / 90;
@@ -296,7 +360,7 @@ function setup() {
     dropBomb: false,
     shellsAllowed: 5,
     shootTime: 60,
-    viewRange: 200,
+    viewRange: 400,
     // other settings...
   };
 
@@ -304,13 +368,13 @@ function setup() {
   //takes 5 bullets to kill a tank can change that in tankLives
   purpleTank = {
     tankColor: color(96, 77, 98, 255),
-    speed: 1,
+    speed: 2,
     shellType: 2,
     chaseDistance: 10000,
     dropBomb: false,
     shellsAllowed: 10,
     shootTime: 10,
-    viewRange: 100,
+    viewRange: 150,
     // other settings...
   };
 
@@ -323,6 +387,19 @@ function setup() {
     dropBomb: false,
     shellsAllowed: 5,
     shootTime: 60,
+    viewRange: 10000,
+    // other settings...
+  };
+  
+  //fast with big view range but low chase range
+  sniperTank = {
+    tankColor: color(204, 183, 140, 255),
+    speed: 0,
+    shellType: 1,
+    chaseDistance: 250,
+    dropBomb: false,
+    shellsAllowed: 3,
+    shootTime: 5,
     viewRange: 10000,
     // other settings...
   };
@@ -340,9 +417,9 @@ function setup() {
     // other settings...
   };
 
-  graph = new Array(tilemap1.length);
-  for (var i = 0; i < tilemap1.length; i++) {
-    graph[i] = new Array(tilemap1[1].length);
+  graph = new Array(tilemapHeight);
+  for (var i = 0; i < tilemapHeight+1; i++) {
+    graph[i] = new Array(tilemapWidth+1);
   }
   //frameRate(20);
 }
@@ -375,11 +452,7 @@ function draw() {
 
       //draw shells
       for (let i = 0; i < shells.length; i++) {
-        if (shells[i].fire === 1) {
-          shells[i].draw();
-          shells[i].move();
-          shells[i].checkCollision();
-        }
+
       }
 
       for (const powerUp of powerUps) {
@@ -388,7 +461,7 @@ function draw() {
 
       //draw objects and tanks
       //for testing i can stop drawing whenever
-      const allObjects = [tank, ...enemyTanks, ...tilemap];
+      const allObjects = [tank, ...enemyTanks, ...tilemap, ...shells];
 
       // Sort all objects based on the y-value in ascending order
       allObjects.sort((a, b) => a.position.y - b.position.y);
@@ -414,14 +487,19 @@ function draw() {
         } else if (obj instanceof tileObj) {
           obj.display();
         }
-      }
-      for (let i = 0; i < shells.length; i++) {
-        shells[i].updateParticles();
-        if (shells[i].kill === 1) {
-          shells.splice(i, 1);
+        else if (obj instanceof shellObj) {
+          if (obj.fire === 1) {
+            obj.draw();
+            obj.move();
+            obj.checkCollision();
+
+          }
+            obj.updateParticles();
+            if (obj.kill === 1) {
+              shells.splice(shells.indexOf(obj), 1);
+            }
         }
       }
-
       //walls for debugging
       // walls[0].draw();
       for (let wall of walls) {
@@ -447,11 +525,12 @@ function draw() {
 
       text(level, 355, 568);
       text(lives, 540, 568);
+        // Display the values of tank.shieldFrame and frameCount
       noStroke();
 
       //             //debug to draw the tiles the ai tanks can see in the graph
-      //                   for (let i = 0; i < tilemap1.length; i++) {
-      //               for (let j = 0; j < tilemap1[1].length; j++) {
+      //                   for (let i = 0; i < tilemapHeight; i++) {
+      //               for (let j = 0; j < tilemapWidth; j++) {
       //                 const x = j;
       //                 const y = i;
 
@@ -478,12 +557,14 @@ function draw() {
     drawExplosions();
     fill(255, 0, 0);
     textSize(32);
+
     textAlign(CENTER, CENTER);
     text("You Lost!", width / 2, height / 2);
     if (!levelTransition) {
       levelTransition = true;
       lives--;
       levelTimer = frameCount + 90;
+      sounds[6].play();
     } else {
       if (frameCount > levelTimer) {
         levelTransition = false;
@@ -519,7 +600,7 @@ function draw() {
           gameOver = true;
         }
       }
-      if (levelScreen) {
+      if (levelScreen && !gameOver) {
         image(assets[20], 0, 0, 800, 600);
         fill(235, 172, 0);
         stroke(0);
@@ -572,6 +653,8 @@ function resetLevel() {
   tileMapInit = 0;
   tilemapChanged = true;
   tilemap = [];
+   powerUps = [];
+ shieldTime = 600;
   clearTracks();
 }
 //reset game
@@ -604,6 +687,8 @@ function resetGame() {
   levelTransition = false;
   levelTimer = 0;
   gameOver = false;
+   powerUps = [];
+ shieldTime = 600;
   setup();
 }
 
@@ -714,8 +799,8 @@ function initializeTileMap(num) {
   //timemap = tilemap num
 
   var tm = tilemaps[level - 1];
-  for (var i = 0; i < tm.length; i++) {
-    for (var j = 0; j < tm[i].length; j++) {
+  for (var i = 0; i < tilemapHeight; i++) {
+    for (var j = 0; j < tilemapWidth; j++) {
       switch (tm[i][j]) {
         case "w":
           tilemap.push(new tileObj(j * 40, i * 28, 0));
@@ -754,6 +839,11 @@ function initializeTileMap(num) {
 
         case "y":
           enemyTanks.push(new enemyTankObj(j * 40, i * 28, yellowTank)); // false and true means if it is controlled by the arrows or not for testing
+          graph[i][j] = 0;
+          break;
+          
+                  case "j":
+          enemyTanks.push(new enemyTankObj(j * 40, i * 28, sniperTank)); // false and true means if it is controlled by the arrows or not for testing
           graph[i][j] = 0;
           break;
 
@@ -1008,7 +1098,7 @@ class TankObj {
 
     //powerups
     this.currentFrameShield = frameCount; //for flashing of tank color
-    this.shieldFrame = frameCount; //for length of shield
+    this.shieldFrame = 0; //for length of shield
     this.shield = false; //has shei;d
   }
 
@@ -1035,6 +1125,10 @@ class TankObj {
         this.colorMain = this.colorOrginal;
         this.colorSecond = this.colorSecondOrginal;
       }
+    }else {
+      // Use the original color
+      this.colorMain = this.colorOrginal;
+      this.colorSecond = this.colorSecondOrginal;
     }
 
     //move tracks when tank moving
@@ -1160,7 +1254,7 @@ class TankObj {
 
     pop();
 
-    if (this.levelHealth < 100 && this.levelHealth !== 0) {
+    if (this.levelHealth < 100 && !(this.levelHealth <= 0)) {
       stroke(0);
       fill(255, 0, 0);
       rect(-30, -60, 60, 10, 20);
@@ -1426,6 +1520,7 @@ class TankObj {
       currFrameCount < frameCount - 10 &&
       this.bulletsFired < 5
     ) {
+      sounds[0].play();
       shells.push(
         new shellObj(
           this.barrelEndPosition.x,
@@ -1897,7 +1992,7 @@ class shellObj {
     } else if (this.shellType === 1) {
       this.position.add(this.velocity) * 0.1;
     } else if (this.shellType === 2) {
-      this.position.add(this.velocity) * 1.5;
+      this.position.add(this.velocity) * 2.5;
     }
   }
 
@@ -1923,6 +2018,7 @@ class shellObj {
           //console.log("HIT TANK");
           if (this.fire === 1) {
             this.createMiniExplosion();
+            sounds[3].play();
             if (this.shellType === 0 || this.shellType === 1) {
               if (!enemyTanks[i].shield) {
                 enemyTanks[i].levelHealth -= 100;
@@ -1968,6 +2064,7 @@ class shellObj {
           this.fire === 1 &&
           this.hits(shells[i], thisCorners).length > 0
         ) {
+          sounds[3].play();
           this.fire = 0;
           this.tank.bulletsFired -= 1;
           this.createMiniExplosion();
@@ -1978,6 +2075,18 @@ class shellObj {
         }
       }
     }
+    //bomb collision
+    for(const bomb of bombs){
+       if (this.hits(bomb, thisCorners).length > 0) {
+         if (this.fire === 1) {
+           this.createMiniExplosion();
+          this.fire = 0;
+          this.tank.bulletsFired -= 1;
+          sounds[3].play();
+           bomb.explode();
+         }
+       }
+    }
 
     // Check for tank self-hit, only if 5 frames have passed since the shell was created
     if (frameCount - this.currentFrame > 5) {
@@ -1987,6 +2096,7 @@ class shellObj {
           this.createMiniExplosion();
           this.fire = 0;
           this.tank.bulletsFired -= 1;
+          sounds[3].play();
           if (this.shellType === 0 || this.shellType === 1) {
             if (!tank.shield) {
               tank.levelHealth -= 100;
@@ -2025,7 +2135,7 @@ class shellObj {
           return;
         } else {
           const intersectingEdges = new Set();
-
+          sounds[2].play();
           // Store intersecting edge pairs as sorted, concatenated strings in a Set
           for (const index of edges) {
             const sortedEdge = index.slice().sort(); // Sort the edge pair
@@ -2302,6 +2412,7 @@ class explosionObj {
       this.particles.push(new explosionParticleObj(x, y));
     }
     this.timeLeft = 170;
+    sounds[5].play();
   }
 
   draw() {
@@ -2394,17 +2505,17 @@ class enemyTankObj {
     this.tileY = 0;
 
     this.graph = [];
-    for (let i = 0; i < tilemap1.length; i++) {
-      this.cost[i] = new Array(tilemap1[1].length).fill(0);
-      this.inq[i] = new Array(tilemap1[1].length).fill(0);
-      this.comefrom[i] = new Array(tilemap1[1].length);
+    for (let i = 0; i < tilemapHeight; i++) {
+      this.cost[i] = new Array(tilemapWidth).fill(0);
+      this.inq[i] = new Array(tilemapWidth).fill(0);
+      this.comefrom[i] = new Array(tilemapWidth);
     }
     for (let i = 0; i < width; i++) {
       this.path.push(new p5.Vector(0, 0));
       this.q.push(new qObj(0, 0));
     }
-    for (let i = 0; i < tilemap1.length; i++) {
-      for (var j = 0; j < tilemap1[1].length; j++) {
+    for (let i = 0; i < tilemapHeight; i++) {
+      for (var j = 0; j < tilemapWidth; j++) {
         this.comefrom[i][j] = new p5.Vector(0, 0);
       }
     }
@@ -2419,7 +2530,7 @@ class enemyTankObj {
 
     //powerups
     this.currentFrameShield = frameCount; //for flashing of tank color
-    this.shieldFrame = frameCount; //for length of shield
+    this.shieldFrame = 0; //for length of shield
     this.shield = false; //has shei;d
   }
 
@@ -2445,6 +2556,10 @@ class enemyTankObj {
         this.colorMain = this.colorOrginal;
         this.colorSecond = this.colorSecondOrginal;
       }
+    }else {
+      // Use the original color
+      this.colorMain = this.colorOrginal;
+      this.colorSecond = this.colorSecondOrginal;
     }
 
     //move tracks when tank moving
@@ -2888,6 +3003,7 @@ class enemyTankObj {
       ) {
         this.currentFrame = frameCount;
         this.bulletsFired += 1;
+        sounds[0].play();
         //search here
         shells.push(
           new shellObj(
@@ -3295,9 +3411,13 @@ function printCorners(corners) {
 var bombObj = function (x, y) {
   this.x = x;
   this.y = y;
+  this.w = 25;
+  this.h = 20;
   this.explodeTime = frameCount + 360;
   this.interval = 60;
   this.intervalCount = 0;
+  sounds[4].play();
+  
 };
 
 bombObj.prototype.display = function () {
@@ -3319,23 +3439,39 @@ bombObj.prototype.display = function () {
     this.intervalCount = 0;
   }
   this.intervalCount++;
-
+  if (framesLeft == 50) {
+    sounds[1].play();
+}
   if (framesLeft <= 0) {
     this.explode(); // Call the explode method
   }
 };
 
+bombObj.prototype.getCornerPoints = function () {
+      // Calculate the coordinates of the four corners
+const corners = [[
+  createVector(this.x, this.y), // Top-left corner
+  createVector(this.x + this.w, this.y), // Top-right corner
+  createVector(this.x + this.w, this.y + this.h), // Bottom-right corner
+  createVector(this.x, this.y + this.h) // Bottom-left corner
+  ]
+];
+    printCorners(corners); // Use this for debugging if needed
+    return corners;
+};
+
 bombObj.prototype.explode = function () {
   //console.log("The bomb has exploded at:", this.x, this.y);
-  explosions.push(new explosionObj(this.x, this.y));
+  explosions.push(new explosionObj(this.x+(this.w/2), this.y+(this.h/2)));
   // Calculate the explosion radius
   const explosionRadius = 80;
+  sounds[4].play();
 
   // Check distance of each tile in tilemap and remove if within explosion radius
   for (let i = tilemap.length - 1; i >= 0; i--) {
     const tile = tilemap[i];
     if (tile.t === 1) {
-      const distance = dist(tile.position.x, tile.position.y, this.x, this.y);
+      const distance = dist(tile.position.x, tile.position.y, this.x+(this.w/2), this.y+(this.h/2));
       if (distance <= explosionRadius) {
         tilemapChanged = true; //VERY IMPORTANT FOR WALLS
         graph[tile.y / 28][tile.x / 40] = 0;
@@ -3347,7 +3483,7 @@ bombObj.prototype.explode = function () {
   // Check if the tank is within the explosion radius
   if (
     tank &&
-    dist(tank.position.x, tank.position.y, this.x, this.y) <= explosionRadius
+    dist(tank.position.x, tank.position.y, this.x+(this.w/2), this.y+(this.h/2)) <= explosionRadius
   ) {
     explosions.push(new explosionObj(tank.position.x, tank.position.y));
     if (!tank.shield) {
@@ -3364,7 +3500,7 @@ bombObj.prototype.explode = function () {
   for (let i = enemyTanks.length - 1; i >= 0; i--) {
     const enemy = enemyTanks[i];
     if (
-      dist(enemy.position.x, enemy.position.y, this.x, this.y) <=
+      dist(enemy.position.x, enemy.position.y, this.x+(this.w/2), this.y+(this.h/2)) <=
       explosionRadius
     ) {
       explosions.push(
@@ -3603,8 +3739,8 @@ var targetObj = function (x, y) {
 
 // Initialize the graph
 var initGraph = function (thisTank, x, y) {
-  for (var i = 0; i < tilemap1.length; i++) {
-    for (var j = 0; j < tilemap1[1].length; j++) {
+  for (var i = 0; i < tilemapHeight; i++) {
+    for (var j = 0; j < tilemapWidth; j++) {
       if (graph[i][j] >= 0) {
         graph[i][j] = 0;
       }
@@ -3784,7 +3920,7 @@ class shieldPowerUpObj {
   }
   executePowerUp(thisTank) {
     thisTank.shield = true;
-    thisTank.sheildFrame = frameCount;
+    thisTank.shieldFrame = frameCount;
   }
   getCornerPoints() {
     // Calculate the coordinates of the four corners
