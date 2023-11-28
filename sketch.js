@@ -23,7 +23,7 @@ var explosions = [];
 var tilemapChanged = false;
 var level = 1;
 var lives = 3;
-var numberOfLevels = 9;
+var numberOfLevels = 11;
 var walls = [];
 var tracks = [];
 var levelTransition = false;
@@ -166,9 +166,9 @@ var tilemap5 = [
   " w    b    b     w",
   " w  p b    b   y w",
   " w    b    w     w",
-  " w    w  r w     w",
   " w    w    w     w",
-  "cw               w",
+  " w    w    w     w",
+  "cw      r        w",
   " w      b        w",
   " w      b        w",
   " w      b        w",
@@ -200,7 +200,7 @@ var tilemap7 = [
   " wwwwwwwwwwwwwwwww",
   " w         w     w",
   " w         b     w",
-  " w  p    h b  s  w",
+  " w  p   sh b  s  w",
   " wbbbbb    b     w c",
   " w         w  g  w",
   " w         w     w",
@@ -220,7 +220,7 @@ var tilemap8 = [
   " wwwwwwwwwwwwwwwww",
   " w               w",
   " w               w",
-  " w   j   h   j   w",
+  " w   n   h   n   w",
   " w               w",
   " w h wwwbbbwww h w",
   " w   w       w   w",
@@ -232,16 +232,16 @@ var tilemap8 = [
   " w               w",
   " w bbb       bbb w",
   " w        h      w",
-  " w    h       j  w",
+  " w    h       n  w",
   " w    g          w",
-  " w j  wwwwwwwww  w",
+  " w n  wwwwwwwww  w",
   " wwwwwwwwwwwwwwwww",
 ];
 var tilemap9 = [
   " wwwwwwwwwwwwwwwwww",
   " w                w",
   " w                w",
-  " w   h   p   h    w",
+  " w   h s p   h    w",
   " w   wwwbbbwww    w",
   " w                w",       
   " w                w",
@@ -251,17 +251,59 @@ var tilemap9 = [
   " w  hw h    hw h  w",
   " w   wwwbbbwww    w",
   " w                w",
-  " w                w",
+  " w       o        w",
   " w                w",
   " w  u         u   w",
   " w                w",
   " w    u   u   u   w",
   " wwwwwwwwwwwwwwwww",
 ];
-
-
-
 var tilemap10 = [
+  "",
+  " wwwwwwwwwwwwwwwwwww",
+  " w      b          w",
+  " w      b          w",
+  " w  h   b          w",
+  " w             o   w",
+  " w    w  l   w     w",
+  " w    w      w     w",
+  " w  s b      w     w",
+  " w    b      b     w",
+  " w  p b      b   o w",
+  " w    b      w     w",
+  " w    w      w     w",
+  " w  h w      w     w",
+  "cw       l         w",
+  " w      b          w",
+  " w  h   b          w",
+  " w      b      o   w",
+  " wwwwwwwwwwwwwwwwwww",
+];
+var tilemap11 = [
+  "",
+  " wwwwwwwwwwwwwwwwwww",
+  " w      b          w",
+  " w      b          w",
+  " w   h  b   s      w",
+  " w             o   w",
+  " w    w  l   w     w",
+  " w    w  h   w     w",
+  " w  s b      w     w",
+  " w    b   l  b     w",
+  " w  p b      b   j w",
+  " w    b  h   w     w",
+  " w    w      w     w",
+  " w    w      w     w",
+  "cw  h    l         w",
+  " w      b   s      w",
+  " w      b          w",
+  " w  h   b      o   w",
+  " wwwwwwwwwwwwwwwwwww",
+];
+
+
+
+var tilemap12 = [
   "",
   " wwwwwwwwwwwwwwwww",
   " w               w",
@@ -283,7 +325,7 @@ var tilemap10 = [
   " wwwwwwwwwwwwwwwww",
 ];
 var tilemaps = [
-  tilemap1,
+  tilemap11,
   tilemap2,
   tilemap3,
   tilemap4,
@@ -291,7 +333,9 @@ var tilemaps = [
   tilemap6,
   tilemap7,
   tilemap8,
-  tilemap9
+  tilemap9,
+  tilemap10,
+  tilemap11
 ];
 
 //key and mouse controls
@@ -348,6 +392,8 @@ function setup() {
     shellsAllowed: 5, //how many shells can it show
     shootTime: 60, //how often it shoot every 1 seconds
     viewRange: 200, //view range for how close has to be to shoot missles
+  levelHealth: 100, // Tank health
+    juggerNog: false,
     // other settings...
   };
 
@@ -360,7 +406,9 @@ function setup() {
     dropBomb: false,
     shellsAllowed: 5,
     shootTime: 60,
-    viewRange: 400,
+    viewRange: 300,
+    levelHealth: 100, // Tank health
+    juggerNog: false,
     // other settings...
   };
 
@@ -375,6 +423,8 @@ function setup() {
     shellsAllowed: 10,
     shootTime: 10,
     viewRange: 150,
+    levelHealth: 100, // Tank health
+    juggerNog: false,
     // other settings...
   };
 
@@ -388,12 +438,14 @@ function setup() {
     shellsAllowed: 5,
     shootTime: 60,
     viewRange: 10000,
+    levelHealth: 100, // Tank health
+    juggerNog: false,
     // other settings...
   };
   
   //fast with big view range but low chase range
   sniperTank = {
-    tankColor: color(204, 183, 140, 255),
+    tankColor: color(80, 80, 80, 255),
     speed: 0,
     shellType: 1,
     chaseDistance: 250,
@@ -401,12 +453,14 @@ function setup() {
     shellsAllowed: 3,
     shootTime: 5,
     viewRange: 10000,
+    levelHealth: 100, // Tank health
+    juggerNog: false,
     // other settings...
   };
 
   // invisable tank and drops bombs
   ghostTank = {
-    tankColor: color(0, 0, 0, 0),
+    tankColor: color(0,0,0, 0),
     speed: 1.2,
     shellType: 1,
     chaseDistance: 10000,
@@ -414,8 +468,36 @@ function setup() {
     shellsAllowed: 5,
     shootTime: 60,
     viewRange: 200,
+    levelHealth: 100, // Tank health
+    juggerNog: false,
     // other settings...
   };
+  blueTank = {
+  tankColor: color(50, 50, 255, 255), // Bright blue color
+  speed: 1, // Normal speed
+  shellType: 1, // Standard rocket type shell
+  chaseDistance: 500, // Balanced chase distance
+  dropBomb: false, // Does not drop bombs
+  shellsAllowed: 5, // Standard shell capacity
+  shootTime: 45, // Shoots a bit more frequently, every 0.75 seconds
+  viewRange: 300, // Slightly extended view range
+    levelHealth: 100, // Tank health
+    juggerNog: false,
+  // other settings...
+};
+    juggerNogTank = {
+  tankColor: color(255, 100, 0, 255), // Bright blue color
+  speed: 1, // Normal speed
+  shellType: 1, // Standard rocket type shell
+  chaseDistance: 500, // Balanced chase distance
+  dropBomb: true, // Does not drop bombs
+  shellsAllowed: 1, // Standard shell capacity
+  shootTime: 120, // Shoots a bit more frequently, every 0.75 seconds
+  viewRange: 300, // Slightly extended view range
+    levelHealth: 2000, // Tank health
+      juggerNog: true,
+  // other settings...
+};
 
   graph = new Array(tilemapHeight);
   for (var i = 0; i < tilemapHeight+1; i++) {
@@ -842,7 +924,7 @@ function initializeTileMap(num) {
           graph[i][j] = 0;
           break;
           
-                  case "j":
+                  case "n":
           enemyTanks.push(new enemyTankObj(j * 40, i * 28, sniperTank)); // false and true means if it is controlled by the arrows or not for testing
           graph[i][j] = 0;
           break;
@@ -855,6 +937,17 @@ function initializeTileMap(num) {
         case "u":
           enemyTanks.push(new enemyTankObj(j * 40, i * 28, purpleTank)); // false and true means if it is controlled by the arrows or not for testing
           graph[i][j] = 0;
+          break;
+                  case "l":
+          enemyTanks.push(new enemyTankObj(j * 40, i * 28, blueTank)); // false and true means if it is controlled by the arrows or not for testing
+          graph[i][j] = 0;
+          break;
+                            case "j":
+          enemyTanks.push(new enemyTankObj(j * 40, i * 28, juggerNogTank)); // false and true means if it is controlled by the arrows or not for testing
+          graph[i][j] = 0;
+          break;
+        case undefined:
+          graph[i][j] = -1;
           break;
 
         default:
@@ -2461,7 +2554,7 @@ class enemyTankObj {
     this.shellType = tankSettings.shellType;
     this.dropBomb = tankSettings.dropBomb;
     this.bombFrame = frameCount;
-    this.levelHealth = 100; //for bullets hits
+    this.levelHealth = tankSettings.levelHealth; //for bullets hits
     this.shellsAllowed = tankSettings.shellsAllowed;
     this.shootTime = tankSettings.shootTime;
     this.viewRange = tankSettings.viewRange;
@@ -2489,7 +2582,7 @@ class enemyTankObj {
     ];
     this.currState = 0;
     this.chaseDistance = tankSettings.chaseDistance;
-
+    this.juggernog = tankSettings.juggernog
     //Astar
     this.path = [];
     this.pathLen = 0;
@@ -2709,6 +2802,11 @@ class enemyTankObj {
     if (this.shieldFrame < frameCount - shieldTime) {
       this.shield = false;
     }
+//     if(this.juggernog && this.shieldFrame < frameCount - shieldTime*2){
+//       this.shield = true;
+//       this.shieldFrame =frameCount;
+      
+//     }
   }
 
   calculateTurretEndPosition() {
