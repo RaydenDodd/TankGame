@@ -338,7 +338,7 @@ var tilemap12 = [
   " wwwwwwwwwwwwwwwww",
 ];
 var tilemaps = [
-  tilemap7,
+  tilemap1,
   tilemap2,
   tilemap3,
   tilemap4,
