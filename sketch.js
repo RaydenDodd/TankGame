@@ -32,6 +32,7 @@ var gameOver = false;
 var levelScreen = false;
 var powerUps = [];
 var shieldTime = 600;
+var gattlingTime = 600;
 var music = false;
 var tilemapWidth = 20;
 var tilemapHeight = 19;
@@ -59,6 +60,7 @@ function preload() {
   assets.push(loadImage("levelScreen.png")); //20
   assets.push(loadImage("health.png")); //21
   assets.push(loadImage("sheild.png")); //22
+  assets.push(loadImage("ammoBox.png")); //23
   sounds.push(loadSound('shot.wav'));
   sounds.push(loadSound('bomb.wav'));
     sounds.push(loadSound('bounce.wav'));
@@ -68,6 +70,14 @@ sounds.push(loadSound('explosion.wav'));
 sounds.push(loadSound('levelup.wav'));
 sounds.push(loadSound('music.m4a'));
   sounds.push(loadSound('powerup.wav'));
+  sounds.push(loadSound('tank_move_0.ogg'));
+  sounds.push(loadSound('tank_move_1.ogg'));
+  sounds.push(loadSound('tank_move_2.ogg'));
+  sounds.push(loadSound('tank_move_3.ogg'));
+  sounds.push(loadSound('tank_move_double_0.ogg'));
+  sounds.push(loadSound('tank_move_double_1.ogg'));
+  sounds.push(loadSound('tank_move_double_2.ogg'));
+  sounds.push(loadSound('tank_move_double_3.ogg'));
 }
 
 var tilemap1 = [
@@ -125,7 +135,7 @@ var tilemap3 = [
   " w               w",
   " w               w",
   " w               w",
-  " w               w",
+  " w     t     t   w",
   " w               w",
   " w               w",
   " w               w",
@@ -209,7 +219,7 @@ var tilemap7 = [
   " w         w     w",
   " w        www    w",
   " w               w",
-  " w    w h        w",
+  " w    w h     t  w",
   " w    w          w",
   " w    w       bbbw",
   " w h  w   g      w",
@@ -227,10 +237,10 @@ var tilemap8 = [
   " w               w",
   " w h wwwbbbwww h w",
   " w   w       w   w",
-  " w   w       w   w",
+  " w t w       w t w",
   " w   w s p  sw   w",
   " w   w       w   w",
-  " w   w h    hw   w",
+  " w   w h t  hw   w",
   " w   wwwbbbwww   w",
   " w               w",
   " w bbb       bbb w",
@@ -272,7 +282,7 @@ var tilemap10 = [
   " w    w      w     w",
   " w  s b      w     w",
   " w    b      b     w",
-  " w  p b      b   o w",
+  " w  p b  t   b   o w",
   " w    b      w     w",
   " w    w      w     w",
   " w  h w      w     w",
@@ -295,7 +305,7 @@ var tilemap11 = [
   " w    b   l  b     w",
   " w  p b      b   j w",
   " w    b  h   w     w",
-  " w    w      w     w",
+  " w t  w      w     w",
   " w    w      w     w",
   "cw  h    l         w",
   " w      b   s      w",
@@ -328,7 +338,7 @@ var tilemap12 = [
   " wwwwwwwwwwwwwwwww",
 ];
 var tilemaps = [
-  tilemap1,
+  tilemap7,
   tilemap2,
   tilemap3,
   tilemap4,
@@ -909,6 +919,10 @@ function initializeTileMap(num) {
           powerUps.push(new healthPowerUpObj(j * 40, i * 28));
           graph[i][j] = 0;
           break;
+                  case "t":
+          powerUps.push(new gattlingPowerUpObj(j * 40, i * 28));
+          graph[i][j] = 0;
+          break;
         case "p":
           tank = new TankObj(j * 40, i * 28);
           graph[i][j] = 0;
@@ -1177,6 +1191,10 @@ class TankObj {
 
     //bullet firing
     this.bulletsFired = 0;
+    this.shellsAllowed = 5;
+    this.shootTime = 10;
+    this.shellsAllowedOg = this.shellsAllowed;
+    this.shootTimeOg = this.shootTime;
     this.bombsAllowed = 5;
     this.levelHealth = 100; //for bullets hits
 
@@ -1197,6 +1215,9 @@ class TankObj {
     this.currentFrameShield = frameCount; //for flashing of tank color
     this.shieldFrame = 0; //for length of shield
     this.shield = false; //has shei;d
+    
+    this.gattlingFrame = 0; //for length of gattling
+    this.gattling = false; //has gattling;d
   }
 
   draw() {
@@ -1370,6 +1391,11 @@ class TankObj {
     if (this.shieldFrame < frameCount - shieldTime) {
       this.shield = false;
     }
+        if (this.gattlingFrame < frameCount - gattlingTime) {
+      this.gattling = false;
+      this.shootTime = this.shootTimeOg;
+      this.shellsAllowed = this.shellsAllowedOg;
+    }
   }
 
   // get the x and y caretieasina cords of the end of the tanks barrel
@@ -1535,6 +1561,8 @@ class TankObj {
       if (this.moving === 1 && this.currentFrame < frameCount - 10) {
         this.trackPosition *= -1;
         this.currentFrame = frameCount;
+        var randomIndex = Math.floor(Math.random() * (13 - 9) + 9);
+        sounds[randomIndex].play();
       }
 
       //Handle angle needed for 3d parts of tank
@@ -1614,8 +1642,8 @@ class TankObj {
     if (
       shoot &&
       edges.length === 0 &&
-      currFrameCount < frameCount - 10 &&
-      this.bulletsFired < 5
+      currFrameCount < frameCount - this.shootTime &&
+      this.bulletsFired < this.shellsAllowed
     ) {
       sounds[0].play();
       shells.push(
@@ -2562,7 +2590,10 @@ class enemyTankObj {
     this.bombFrame = frameCount;
     this.levelHealth = tankSettings.levelHealth; //for bullets hits
     this.shellsAllowed = tankSettings.shellsAllowed;
+    
     this.shootTime = tankSettings.shootTime;
+          this.shootTimeOg = this.shootTime;
+      this.shellsAllowedOg = this.shellsAllowed;
     this.viewRange = tankSettings.viewRange;
     //this.userCtr = userControl; //for arrow key control
     this.colorSecond = color(
@@ -2807,6 +2838,12 @@ class enemyTankObj {
   powerUps() {
     if (this.shieldFrame < frameCount - shieldTime) {
       this.shield = false;
+      
+    }
+            if (this.gattlingFrame < frameCount - gattlingTime) {
+      this.gattling = false;
+      this.shootTime = this.shootTimeOg;
+      this.shellsAllowed = this.shellsAllowedOg;
     }
 //     if(this.juggernog && this.shieldFrame < frameCount - shieldTime*2){
 //       this.shield = true;
@@ -2979,6 +3016,7 @@ class enemyTankObj {
 
       //determin if moving thus move tracks
       if (this.moving === 1) {
+
         // Calculate the animation interval based on speed
         // For speed = 1, interval should be 10 (normal speed)
         // For speed < 1, interval increases (slower)
@@ -2990,6 +3028,8 @@ class enemyTankObj {
         if (this.currentFrameM < frameCount - trackAnimationInterval) {
           this.trackPosition *= -1;
           this.currentFrameM = frameCount;
+                          var randomIndex = Math.floor(Math.random() * (13 - 9) + 9);
+        sounds[randomIndex].play();
         }
       }
 
@@ -4056,6 +4096,43 @@ class healthPowerUpObj {
   }
   executePowerUp(thisTank) {
     thisTank.levelHealth += 100;
+    sounds[8].play();
+  }
+  getCornerPoints() {
+    // Calculate the coordinates of the four corners
+    const corners = [
+      [
+        createVector(this.x - this.w / 2, this.y - this.h / 2),
+        createVector(this.x + this.w / 2, this.y - this.h / 2),
+        createVector(this.x + this.w / 2, this.y + this.h / 2),
+        createVector(this.x - this.w / 2, this.y + this.h / 2),
+      ],
+    ];
+    //printCorners(corners); // Use this for debugging if needed
+    return corners;
+  }
+}
+
+class gattlingPowerUpObj {
+  constructor(x, y) {
+    this.x = x;
+    this.y = y;
+    this.w = 20; //chnage this for corner detection
+    this.h = 20;
+  }
+
+  draw() {
+    push(); // Save the current drawing state
+    translate(this.x, this.y); // Move the origin to this.x and this.y
+    image(assets[23], -20, -20, 40, 40);
+
+
+    pop(); // Restore the original drawinwg state
+  }
+  executePowerUp(thisTank) {
+    thisTank.gattlingFrame = frameCount;
+    thisTank.shellsAllowed += 10;
+    thisTank.shootTime = 5;
     sounds[8].play();
   }
   getCornerPoints() {
