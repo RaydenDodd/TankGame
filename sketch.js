@@ -376,7 +376,10 @@ function mouseReleased() {
 }
 
 function setup() {
-  createCanvas(800, 600);
+  //createCanvas(800, 600);
+  let canvas = createCanvas(800, 600); // Set your desired size
+  canvas.parent('sketch-holder');
+  //resizeCanvas(windowWidth, windowHeight);
   angleMode(RADIANS);
   if(!music){
     music = true;
@@ -3686,7 +3689,7 @@ class haltState {
   }
 
   execute(me) {
-    if (dist(me.position.x, me.position.y, me.target.x, me.target.y) < 5) {
+    if (dist(me.position.x, me.position.y, me.target.x, me.target.y) < 5 && gameStart) {
       me.changeState(1);
     }
   }
@@ -4032,7 +4035,7 @@ function updateEnemyTanks() {
     findAStarPath(thisTank, i, j);
     thisTank.pathLen--;
 
-    if (thisTank.pathLen >= 0) {
+    if (thisTank.pathLen >= 0 && gameStart) {
       thisTank.target.x = thisTank.path[thisTank.pathLen].x;
       thisTank.target.y = thisTank.path[thisTank.pathLen].y;
       thisTank.changeState(2);

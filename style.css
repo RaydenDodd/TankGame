@@ -1,6 +1,15 @@
-html, body {
+body, html {
   margin: 0;
   padding: 0;
+  height: 100%; /* Ensure full height */
+  background-color: #be9866; /* Replace with your desired background color */
+}
+
+#sketch-holder {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
 }
 canvas {
   display: block;
