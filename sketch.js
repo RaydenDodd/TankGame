@@ -1,3 +1,14 @@
+/*
+Tyler Rodgers and Rayden Dodd's tank game (base on WII TAnks)
+Move using WASD ( WS forward back)(ad left and right rotation)
+Use mouse to aim
+click to shoot
+space bar to drop bombs ( bombs blow up after some time) ( shoot bombs to make them explode faster)
+there are 10 levels with a final boss level on level 11 
+Enemy Tanks will chase you if you get into a ceratin range
+Enemy Tanks will shoot at you if you get into a certain range
+diferent color tanks have different persoanilty these persoaniltys can change ( Health, speed, chasing distance, shooting distance, invisable, drop bombs, and their own ammo type)
+*/
 let tank;
 var levelOver = 0;
 let enemyTanks = [];
@@ -61,23 +72,23 @@ function preload() {
   assets.push(loadImage("health.png")); //21
   assets.push(loadImage("sheild.png")); //22
   assets.push(loadImage("ammoBox.png")); //23
-  sounds.push(loadSound('shot.wav'));
-  sounds.push(loadSound('bomb.wav'));
-    sounds.push(loadSound('bounce.wav'));
-     sounds.push(loadSound('poof.wav'));
-sounds.push(loadSound('place.wav'));
-sounds.push(loadSound('explosion.wav'));
-sounds.push(loadSound('levelup.wav'));
-sounds.push(loadSound('music.m4a'));
-  sounds.push(loadSound('powerup.wav'));
-  sounds.push(loadSound('tank_move_0.ogg'));
-  sounds.push(loadSound('tank_move_1.ogg'));
-  sounds.push(loadSound('tank_move_2.ogg'));
-  sounds.push(loadSound('tank_move_3.ogg'));
-  sounds.push(loadSound('tank_move_double_0.ogg'));
-  sounds.push(loadSound('tank_move_double_1.ogg'));
-  sounds.push(loadSound('tank_move_double_2.ogg'));
-  sounds.push(loadSound('tank_move_double_3.ogg'));
+  sounds.push(loadSound("shot.wav"));
+  sounds.push(loadSound("bomb.wav"));
+  sounds.push(loadSound("bounce.wav"));
+  sounds.push(loadSound("poof.wav"));
+  sounds.push(loadSound("place.wav"));
+  sounds.push(loadSound("explosion.wav"));
+  sounds.push(loadSound("levelup.wav"));
+  sounds.push(loadSound("music.m4a"));
+  sounds.push(loadSound("powerup.wav"));
+  sounds.push(loadSound("tank_move_0.ogg"));
+  sounds.push(loadSound("tank_move_1.ogg"));
+  sounds.push(loadSound("tank_move_2.ogg"));
+  sounds.push(loadSound("tank_move_3.ogg"));
+  sounds.push(loadSound("tank_move_double_0.ogg"));
+  sounds.push(loadSound("tank_move_double_1.ogg"));
+  sounds.push(loadSound("tank_move_double_2.ogg"));
+  sounds.push(loadSound("tank_move_double_3.ogg"));
 }
 
 var tilemap1 = [
@@ -256,7 +267,7 @@ var tilemap9 = [
   " w                w",
   " w    h  s p h    w",
   " w   wwwbbbwww    w",
-  " w                w",       
+  " w                w",
   " w                w",
   " w                w",
   " w   w       w    w",
@@ -314,8 +325,6 @@ var tilemap11 = [
   " wwwwwwwwwwwwwwwwwww",
 ];
 
-
-
 var tilemap12 = [
   "",
   " wwwwwwwwwwwwwwwww",
@@ -348,7 +357,7 @@ var tilemaps = [
   tilemap8,
   tilemap9,
   tilemap10,
-  tilemap11
+  tilemap11,
 ];
 
 //key and mouse controls
@@ -378,14 +387,13 @@ function mouseReleased() {
 function setup() {
   //createCanvas(800, 600);
   let canvas = createCanvas(800, 600); // Set your desired size
-  canvas.parent('sketch-holder');
+  canvas.parent("sketch-holder");
   //resizeCanvas(windowWidth, windowHeight);
   angleMode(RADIANS);
-  if(!music){
+  if (!music) {
     music = true;
     sounds[7].setVolume(0.3);
-  sounds[7].loop();
-
+    sounds[7].loop();
   }
 
   oneDegree = PI / 180;
@@ -408,7 +416,7 @@ function setup() {
     shellsAllowed: 5, //how many shells can it show
     shootTime: 60, //how often it shoot every 1 seconds
     viewRange: 200, //view range for how close has to be to shoot missles
-  levelHealth: 100, // Tank health
+    levelHealth: 100, // Tank health
     juggerNog: false,
     // other settings...
   };
@@ -458,7 +466,7 @@ function setup() {
     juggerNog: false,
     // other settings...
   };
-  
+
   //fast with big view range but low chase range
   sniperTank = {
     tankColor: color(80, 80, 80, 255),
@@ -476,7 +484,7 @@ function setup() {
 
   // invisable tank and drops bombs
   ghostTank = {
-    tankColor: color(0,0,0, 0),
+    tankColor: color(0, 0, 0, 0),
     speed: 1.2,
     shellType: 1,
     chaseDistance: 10000,
@@ -489,51 +497,47 @@ function setup() {
     // other settings...
   };
   blueTank = {
-  tankColor: color(50, 50, 255, 255), // Bright blue color
-  speed: 1, // Normal speed
-  shellType: 1, // Standard rocket type shell
-  chaseDistance: 500, // Balanced chase distance
-  dropBomb: false, // Does not drop bombs
-  shellsAllowed: 5, // Standard shell capacity
-  shootTime: 45, // Shoots a bit more frequently, every 0.75 seconds
-  viewRange: 300, // Slightly extended view range
+    tankColor: color(50, 50, 255, 255), // Bright blue color
+    speed: 1, // Normal speed
+    shellType: 1, // Standard rocket type shell
+    chaseDistance: 500, // Balanced chase distance
+    dropBomb: false, // Does not drop bombs
+    shellsAllowed: 5, // Standard shell capacity
+    shootTime: 45, // Shoots a bit more frequently, every 0.75 seconds
+    viewRange: 300, // Slightly extended view range
     levelHealth: 100, // Tank health
     juggerNog: false,
-  // other settings...
-};
-    juggerNogTank = {
-  tankColor: color(255, 100, 0, 255), // Bright blue color
-  speed: 1, // Normal speed
-  shellType: 1, // Standard rocket type shell
-  chaseDistance: 500, // Balanced chase distance
-  dropBomb: true, // Does not drop bombs
-  shellsAllowed: 1, // Standard shell capacity
-  shootTime: 120, // Shoots a bit more frequently, every 0.75 seconds
-  viewRange: 300, // Slightly extended view range
+    // other settings...
+  };
+  juggerNogTank = {
+    tankColor: color(255, 100, 0, 255), // Bright blue color
+    speed: 1, // Normal speed
+    shellType: 1, // Standard rocket type shell
+    chaseDistance: 500, // Balanced chase distance
+    dropBomb: true, // Does not drop bombs
+    shellsAllowed: 1, // Standard shell capacity
+    shootTime: 120, // Shoots a bit more frequently, every 0.75 seconds
+    viewRange: 300, // Slightly extended view range
     levelHealth: 2000, // Tank health
-      juggerNog: true,
-  // other settings...
-};
+    juggerNog: true,
+    // other settings...
+  };
 
   graph = new Array(tilemapHeight);
   for (var i = 0; i < tilemapHeight; i++) {
     graph[i] = new Array(tilemapWidth);
   }
-  //frameRate(20);
 }
-var stopPrint = false;
 function draw() {
-  
-
- 
-  //stop = true;
-    if(keys[13]){
+  //Cheat CODE press enter to skip level
+  if (keys[13]) {
     //levelOver = 1;
     stop = true;
   }
-  if(keys[220]){
+  //Cheat CODE press back slash to never die
+  if (keys[220]) {
     //levelOver = 1;
-tank.  levelHealth = Infinity;
+    tank.levelHealth = Infinity;
   }
   if (!tileMapInit) {
     //regenerate tilemaps
@@ -562,9 +566,7 @@ tank.  levelHealth = Infinity;
       }
 
       //draw shells
-      for (let i = 0; i < shells.length; i++) {
-
-      }
+      for (let i = 0; i < shells.length; i++) {}
 
       for (const powerUp of powerUps) {
         powerUp.draw();
@@ -588,7 +590,6 @@ tank.  levelHealth = Infinity;
           obj.checkCollision();
           drawTankTurret(obj);
         } else if (obj instanceof enemyTankObj) {
-
           obj.draw();
           obj.powerUps();
           obj.state[obj.currState].execute(obj);
@@ -598,24 +599,21 @@ tank.  levelHealth = Infinity;
           drawTankTurret(obj);
         } else if (obj instanceof tileObj) {
           obj.display();
-        }
-        else if (obj instanceof shellObj) {
+        } else if (obj instanceof shellObj) {
           if (obj.fire === 1) {
             obj.draw();
             obj.move();
             obj.checkCollision();
-
           }
-            obj.updateParticles();
-            if (obj.kill === 1) {
-              shells.splice(shells.indexOf(obj), 1);
-            }
+          obj.updateParticles();
+          if (obj.kill === 1) {
+            shells.splice(shells.indexOf(obj), 1);
+          }
         }
       }
       //walls for debugging
-      // walls[0].draw();
       for (let wall of walls) {
-       // wall.draw(); //DEBUGGIN OF WALLS THEN TURN  ON
+        // wall.draw(); //DEBUGGIN OF WALLS THEN TURN  ON
       }
 
       //draw explosions ontop of everyting
@@ -637,7 +635,7 @@ tank.  levelHealth = Infinity;
 
       text(level, 355, 568);
       text(lives, 540, 568);
-        // Display the values of tank.shieldFrame and frameCount
+      // Display the values of tank.shieldFrame and frameCount
       noStroke();
 
       //             //debug to draw the tiles the ai tanks can see in the graph
@@ -660,7 +658,6 @@ tank.  levelHealth = Infinity;
       //ellipse( targetPos.y *40+20+20, targetPos.x*28+40+14 , 10);
       //      fill(255,0,0)
       // ellipse( enemyTanks[0].turretCenter.x, enemyTanks[0].turretCenter.y , 10);
-      //console.log(enemyTanks[0].currState)
     }
   }
   //HANDLE THIS
@@ -691,8 +688,6 @@ tank.  levelHealth = Infinity;
     drawExplosions();
     fill(0, 255, 0);
     textSize(32);
-    // textAlign(CENTER, CENTER);
-    // text("You Won!", width / 2, height / 2);
     if (!levelTransition) {
       levelTransition = true;
       levelTimer = frameCount + 90;
@@ -705,7 +700,7 @@ tank.  levelHealth = Infinity;
       } else if (frameCount > levelTimer) {
         levelScreen = true;
         levelTimer = frameCount + 200;
-                    sounds[6].play();
+        sounds[6].play();
 
         if (level < numberOfLevels) {
           level++;
@@ -766,8 +761,8 @@ function resetLevel() {
   tileMapInit = 0;
   tilemapChanged = true;
   tilemap = [];
-   powerUps = [];
- shieldTime = 600;
+  powerUps = [];
+  shieldTime = 600;
   clearTracks();
 }
 //reset game
@@ -800,8 +795,8 @@ function resetGame() {
   levelTransition = false;
   levelTimer = 0;
   gameOver = false;
-   powerUps = [];
- shieldTime = 600;
+  powerUps = [];
+  shieldTime = 600;
   setup();
 }
 
@@ -914,97 +909,78 @@ function initializeTileMap(num) {
   var tm = tilemaps[level - 1];
   for (var i = 0; i < tilemapHeight; i++) {
     for (var j = 0; j < tilemapWidth; j++) {
-      console.log("i",i)
-      console.log("j",j)
       switch (tm[i][j]) {
         case "w":
           tilemap.push(new tileObj(j * 40, i * 28, 0));
           graph[i][j] = -1;
-          console.log("graph",-1)
           break;
 
         case "b":
           tilemap.push(new tileObj(j * 40, i * 28, 1));
           graph[i][j] = -1;
-          console.log("graph",-1)
           break;
         case "c":
           tilemap.push(new tileObj(j * 40, i * 28, 2));
           graph[i][j] = 0;
-          console.log("graph"," c")
           break;
         case "s":
           powerUps.push(new shieldPowerUpObj(j * 40, i * 28));
           graph[i][j] = 0;
-          console.log("graph"," s")
           break;
         case "h":
           powerUps.push(new healthPowerUpObj(j * 40, i * 28));
           graph[i][j] = 0;
-          console.log("graph"," h")
           break;
-                  case "t":
+        case "t":
           powerUps.push(new gattlingPowerUpObj(j * 40, i * 28));
           graph[i][j] = 0;
-          console.log("graph"," t")
           break;
         case "p":
           tank = new TankObj(j * 40, i * 28);
           graph[i][j] = 0;
-          console.log("graph"," p")
           break;
         case "r":
-          enemyTanks.push(new enemyTankObj(j * 40, i * 28, redTank)); // false and true means if it is controlled by the arrows or not for testing
+          enemyTanks.push(new enemyTankObj(j * 40, i * 28, redTank)); //tank position and tank persoanilty
           graph[i][j] = 0;
-          console.log("graph"," r")
           break;
         case "g":
-          enemyTanks.push(new enemyTankObj(j * 40, i * 28, greenTank)); // false and true means if it is controlled by the arrows or not for testing
+          enemyTanks.push(new enemyTankObj(j * 40, i * 28, greenTank));
           graph[i][j] = 0;
-          console.log("graph"," g")
           break;
 
         case "y":
-          enemyTanks.push(new enemyTankObj(j * 40, i * 28, yellowTank)); // false and true means if it is controlled by the arrows or not for testing
+          enemyTanks.push(new enemyTankObj(j * 40, i * 28, yellowTank));
           graph[i][j] = 0;
-          console.log("graph"," y")
           break;
-          
-                  case "n":
-          enemyTanks.push(new enemyTankObj(j * 40, i * 28, sniperTank)); // false and true means if it is controlled by the arrows or not for testing
+
+        case "n":
+          enemyTanks.push(new enemyTankObj(j * 40, i * 28, sniperTank));
           graph[i][j] = 0;
-          console.log("graph"," n")
           break;
 
         case "o":
-          enemyTanks.push(new enemyTankObj(j * 40, i * 28, ghostTank)); // false and true means if it is controlled by the arrows or not for testing
+          enemyTanks.push(new enemyTankObj(j * 40, i * 28, ghostTank));
           graph[i][j] = 0;
-          console.log("graph"," o")
           break;
 
         case "u":
-          enemyTanks.push(new enemyTankObj(j * 40, i * 28, purpleTank)); // false and true means if it is controlled by the arrows or not for testing
+          enemyTanks.push(new enemyTankObj(j * 40, i * 28, purpleTank));
           graph[i][j] = 0;
-          console.log("graph"," u")
           break;
-                  case "l":
-          enemyTanks.push(new enemyTankObj(j * 40, i * 28, blueTank)); // false and true means if it is controlled by the arrows or not for testing
+        case "l":
+          enemyTanks.push(new enemyTankObj(j * 40, i * 28, blueTank));
           graph[i][j] = 0;
-          console.log("graph"," l")
           break;
-                            case "j":
-          enemyTanks.push(new enemyTankObj(j * 40, i * 28, juggerNogTank)); // false and true means if it is controlled by the arrows or not for testing
+        case "j":
+          enemyTanks.push(new enemyTankObj(j * 40, i * 28, juggerNogTank));
           graph[i][j] = 0;
-          console.log("graph"," j")
           break;
         case undefined:
           graph[i][j] = -3;
-          console.log("graph", -3)
           break;
 
         default:
           graph[i][j] = 0;
-          console.log("graph"," defualt")
           break;
       }
     }
@@ -1038,13 +1014,6 @@ tileObj.prototype.display = function () {
   } else if (this.t == 2) {
     image(assets[16], this.x - 15, this.y, 80, 80);
   }
-  //debugging
-  //Draw collision box
-  //fill(255,0,0,100);
-  //rect(this.collX,this.collY,this.collDeltaX,this.collDeltaY);
-  //draw center of collision box
-  // fill(0,255,0);
-  //ellipse( this.collX + this.collDeltaX / 2, this.collY + this.collDeltaY / 2, 3)
 };
 
 tileObj.prototype.getCornerPoints = function () {
@@ -1103,7 +1072,7 @@ class WallObj {
         createVector(this.minX, this.maxY),
       ],
     ];
-    // printCorners(corners); // Use this for debugging if needed
+    //printCorners(corners); // Use this for debugging if needed
     return corners;
   }
 
@@ -1233,6 +1202,7 @@ class TankObj {
     this.bombsAllowed = 5;
     this.levelHealth = 100; //for bullets hits
 
+    //color
     this.currentFrame = frameCount;
     this.colorMain = color(169, 188, 191);
     this.colorOrginal = this.colorMain;
@@ -1242,6 +1212,7 @@ class TankObj {
       blue(this.colorMain) - 29
     );
     this.colorSecondOrginal = this.colorSecond;
+
     //trakcs
     this.track = new TrackObj();
     tracks.push(this.track);
@@ -1250,7 +1221,7 @@ class TankObj {
     this.currentFrameShield = frameCount; //for flashing of tank color
     this.shieldFrame = 0; //for length of shield
     this.shield = false; //has shei;d
-    
+
     this.gattlingFrame = 0; //for length of gattling
     this.gattling = false; //has gattling;d
   }
@@ -1278,7 +1249,7 @@ class TankObj {
         this.colorMain = this.colorOrginal;
         this.colorSecond = this.colorSecondOrginal;
       }
-    }else {
+    } else {
       // Use the original color
       this.colorMain = this.colorOrginal;
       this.colorSecond = this.colorSecondOrginal;
@@ -1417,16 +1388,12 @@ class TankObj {
       rect(-29, -59, greenBarWidth, 8, 20); // Inner green rectangle (current health)
     }
     pop();
-    //debug end of barel
-    // fill(0, 255, 0);
-    // ellipse(this.barrelEndPosition.x, this.barrelEndPosition.y, 3, 3);
-    // Now, endX and endY represent the position at the end of the turret, 47.5 pixels away from the center
   }
   powerUps() {
     if (this.shieldFrame < frameCount - shieldTime) {
       this.shield = false;
     }
-        if (this.gattlingFrame < frameCount - gattlingTime) {
+    if (this.gattlingFrame < frameCount - gattlingTime) {
       this.gattling = false;
       this.shootTime = this.shootTimeOg;
       this.shellsAllowed = this.shellsAllowedOg;
@@ -1455,12 +1422,13 @@ class TankObj {
     } else {
       tankVerticalOffsetY = map(this.angle, 0, HALF_PI, 0, -3.5);
     }
+    //end of barrel polar to carteasion
     let endX =
       this.position.x +
       cos(this.rotation) * turretCenterOffsetX -
       sin(this.rotation) * turretCenterOffsetY +
       cos(this.turretRotation) * turretExtension -
-      sin(this.turretRotation) * barrelCenterOffsetY; //why roatation
+      sin(this.turretRotation) * barrelCenterOffsetY;
     let endY =
       this.position.y +
       tankVerticalOffsetY +
@@ -1469,6 +1437,7 @@ class TankObj {
       sin(this.turretRotation) * turretExtension +
       cos(this.turretRotation) * barrelCenterOffsetY +
       turretVerticalOffsetY;
+    //center of turret on tank polar to carteasion
     let centerX =
       this.position.x +
       cos(this.rotation) * turretCenterOffsetX -
@@ -1814,8 +1783,6 @@ function drawTankTurret(thisTank) {
   fill(thisTank.colorMain);
   rect(-5, -7.5, 10, 15);
   rect(-10, -2.5, 20, 5);
-  //fill(255);
-  //ellipse(0, 0, 2, 2); //DEBUG CENTER OF TURRET
   pop();
 
   pop();
@@ -1846,7 +1813,6 @@ class TrackObj {
   // Function to update the track positions based on tank movement
   // Function to update the track positions based on tank movement
   update(x, y, moving, tankRotation, tankAngle, angle) {
-    //console.log(degrees(tankAngle))
     if (moving) {
       // Existing code for turret vertical offset
       var insideOffsetX = 0;
@@ -1909,14 +1875,6 @@ class TrackObj {
         // Place the outside track
         this.tracksOutside.push({ x: outsideTrackX, y: outsideTrackY });
       }
-
-      // Remove old tracks if the array gets too large
-      // while (this.tracksInside.length > 500) {
-      //   this.tracksInside.shift();
-      // }
-      // while (this.tracksOutside.length > 500) {
-      //   this.tracksOutside.shift();
-      // }
       this.lastTrackInside = this.tracksInside[this.tracksInside.length - 1];
       this.lastTrackOutside = this.tracksOutside[this.tracksOutside.length - 1];
     } else {
@@ -2175,7 +2133,6 @@ class shellObj {
       if (frameCount - this.currentFrame > 5) {
         // Check if at least 5 frames have passed
         if (this.hits(enemyTanks[i], thisCorners).length > 0) {
-          //console.log("HIT TANK");
           if (this.fire === 1) {
             this.createMiniExplosion();
             sounds[3].play();
@@ -2237,21 +2194,20 @@ class shellObj {
       }
     }
     //bomb collision
-    for(const bomb of bombs){
-       if (this.hits(bomb, thisCorners).length > 0) {
-         if (this.fire === 1) {
-           this.createMiniExplosion();
+    for (const bomb of bombs) {
+      if (this.hits(bomb, thisCorners).length > 0) {
+        if (this.fire === 1) {
+          this.createMiniExplosion();
           this.fire = 0;
           this.tank.bulletsFired -= 1;
-           bomb.explode();
-         }
-       }
+          bomb.explode();
+        }
+      }
     }
 
     // Check for tank self-hit, only if 5 frames have passed since the shell was created
     if (frameCount - this.currentFrame > 5) {
       if (this.hits(tank, thisCorners).length > 0) {
-        // console.log("HIT OWN TANK");
         if (this.fire === 1) {
           this.createMiniExplosion();
           this.fire = 0;
@@ -2292,7 +2248,7 @@ class shellObj {
           this.createMiniExplosion();
           this.fire = 0;
           this.tank.bulletsFired -= 1;
-                                  sounds[3].play();
+          sounds[3].play();
 
           return;
         } else {
@@ -2348,7 +2304,6 @@ class shellObj {
             const nextCorner = otherBox[(index + 1) % otherBox.length];
             if (lineIntersect(thisCorner, nextThisCorner, corner, nextCorner)) {
               intersectingEdges.push([index, (index + 1) % otherBox.length]);
-              ////console.log("count me")
             }
           }
         }
@@ -2473,7 +2428,6 @@ class shellObj {
       this.currFrame = frameCount;
     }
     for (let i = this.particles.length - 1; i >= 0; i--) {
-      ////console.log(this.particles)
       const particle = this.particles[i];
       if (particle.timeLeft > 0) {
         particle.draw();
@@ -2625,10 +2579,10 @@ class enemyTankObj {
     this.bombFrame = frameCount;
     this.levelHealth = tankSettings.levelHealth; //for bullets hits
     this.shellsAllowed = tankSettings.shellsAllowed;
-    
+
     this.shootTime = tankSettings.shootTime;
-          this.shootTimeOg = this.shootTime;
-      this.shellsAllowedOg = this.shellsAllowed;
+    this.shootTimeOg = this.shootTime;
+    this.shellsAllowedOg = this.shellsAllowed;
     this.viewRange = tankSettings.viewRange;
     //this.userCtr = userControl; //for arrow key control
     this.colorSecond = color(
@@ -2654,7 +2608,7 @@ class enemyTankObj {
     ];
     this.currState = 0;
     this.chaseDistance = tankSettings.chaseDistance;
-    this.juggernog = tankSettings.juggernog
+    this.juggernog = tankSettings.juggernog;
     //Astar
     this.path = [];
     this.pathLen = 0;
@@ -2721,7 +2675,7 @@ class enemyTankObj {
         this.colorMain = this.colorOrginal;
         this.colorSecond = this.colorSecondOrginal;
       }
-    }else {
+    } else {
       // Use the original color
       this.colorMain = this.colorOrginal;
       this.colorSecond = this.colorSecondOrginal;
@@ -2865,26 +2819,16 @@ class enemyTankObj {
     rect(20, -10, 5, 20);
 
     pop();
-
-    // fill(0, 255, 0);
-    // ellipse(this.barrelEndPosition.x, this.barrelEndPosition.y, 3, 3);
-    // Now, endX and endY represent the position at the end of the turret, 47.5 pixels away from the center
   }
   powerUps() {
     if (this.shieldFrame < frameCount - shieldTime) {
       this.shield = false;
-      
     }
-            if (this.gattlingFrame < frameCount - gattlingTime) {
+    if (this.gattlingFrame < frameCount - gattlingTime) {
       this.gattling = false;
       this.shootTime = this.shootTimeOg;
       this.shellsAllowed = this.shellsAllowedOg;
     }
-//     if(this.juggernog && this.shieldFrame < frameCount - shieldTime*2){
-//       this.shield = true;
-//       this.shieldFrame =frameCount;
-      
-//     }
   }
 
   calculateTurretEndPosition() {
@@ -2992,7 +2936,7 @@ class enemyTankObj {
     // Combine cornersBottom and cornersTop into a single 2D array called corners
     const corners = [cornersBottom, cornersTop];
 
-    // printCorners(corners);
+    //printCorners(corners);
 
     // Return the corners array
     return corners;
@@ -3051,7 +2995,6 @@ class enemyTankObj {
 
       //determin if moving thus move tracks
       if (this.moving === 1) {
-
         // Calculate the animation interval based on speed
         // For speed = 1, interval should be 10 (normal speed)
         // For speed < 1, interval increases (slower)
@@ -3063,8 +3006,8 @@ class enemyTankObj {
         if (this.currentFrameM < frameCount - trackAnimationInterval) {
           this.trackPosition *= -1;
           this.currentFrameM = frameCount;
-                          var randomIndex = Math.floor(Math.random() * (13 - 9) + 9);
-        sounds[randomIndex].play();
+          var randomIndex = Math.floor(Math.random() * (13 - 9) + 9);
+          sounds[randomIndex].play();
         }
       }
 
@@ -3170,7 +3113,7 @@ class enemyTankObj {
         }
       }
       //if no tiles in the way then edges will be 0
-      //if tank is within 200
+      //if tank is within set amount of ditstance from persoanily
       //if every 1 second (60 frames)
       //less than 5 bullets fire
 
@@ -3199,7 +3142,6 @@ class enemyTankObj {
 
   changeState(x) {
     this.currState = x;
-    // console.log("change it to:", x)
   }
 
   checkCollision() {
@@ -3300,13 +3242,13 @@ function checkCollisionWithObject(thisTank, objects) {
         intersectingEdges.add(sortedEdge.join()); // Store edge as a string forw comparison
       }
     }
+    //figure out what direction the collsions is happening from and set the surface normal accordily
+    //aslo look at past  collsions
     // Check if edge 2,3 or 3,2 is present
 
     // Check if edge 0,1 or 1,0 is present
-    //console.log(intersectingEdges)
     // Check if edge 0,3 or 3,0 is present
     if (intersectingEdges.has([0, 3].sort().join())) {
-      // console.log("forward edge")
       if (thisTank.last !== 3 && thisTank.last !== 2) {
         found = true;
         thisTank.last = 0;
@@ -3315,23 +3257,16 @@ function checkCollisionWithObject(thisTank, objects) {
     }
     // Check if edge 1,2 or 2,1 is present
     else if (intersectingEdges.has([1, 2].sort().join())) {
-      // console.log("backwards edge")
-      //  console.log(thisTank.last)
       if (thisTank.last !== 3 && thisTank.last !== 2) {
-        // console.log("in here")
         found = true;
         thisTank.last = 1;
         normal.set(-1, 0);
       }
     } else if (intersectingEdges.has([2, 3].sort().join())) {
-      // console.log("left edge")
-
       found = true;
       thisTank.last = 2;
       normal.set(0, -1);
     } else if (intersectingEdges.has([0, 1].sort().join())) {
-      // console.log("right edge")
-
       found = true;
       thisTank.last = 3;
       normal.set(0, 1);
@@ -3341,29 +3276,17 @@ function checkCollisionWithObject(thisTank, objects) {
       intersectingEdges.has([0, 3].sort().join()) &&
       intersectingEdges.has([2, 3].sort().join())
     ) {
-      // console.log("here left")
-      // if(thisTank.last === 2){
-      //         found = true;
-      //  thisTank.last = 2;
-      //      console.log("lets go")
-      // normal.set(0, -1);
-      //}
-      //else{
       found = true;
       thisTank.last = 4;
       normal.set(1, -1);
-      // }
     } else if (
       intersectingEdges.has([0, 1].sort().join()) &&
       intersectingEdges.has([1, 2].sort().join())
     ) {
-      //     console.log("here something")
-
       found = true;
       if (thisTank.last === 3) {
         found = true;
         thisTank.last = 3;
-        //  console.log("yoyo")
         normal.set(0, 1);
       } else {
         thisTank.last = 5;
@@ -3375,11 +3298,9 @@ function checkCollisionWithObject(thisTank, objects) {
       intersectingEdges.has([0, 1].sort().join()) &&
       intersectingEdges.has([0, 3].sort().join())
     ) {
-      //  console.log("here right ")
       if (thisTank.last === 3) {
         found = true;
         thisTank.last = 3;
-        //            console.log("lets go")
         normal.set(0, 1);
       } else {
         found = true;
@@ -3390,12 +3311,9 @@ function checkCollisionWithObject(thisTank, objects) {
       intersectingEdges.has([1, 2].sort().join()) &&
       intersectingEdges.has([2, 3].sort().join())
     ) {
-      //   console.log("here 2")
-
       if (thisTank.last === 2) {
         found = true;
         thisTank.last = 2;
-        //      console.log("lets go")
         normal.set(0, -1);
       } else {
         found = true;
@@ -3406,12 +3324,9 @@ function checkCollisionWithObject(thisTank, objects) {
       intersectingEdges.has([1, 2].sort().join()) &&
       intersectingEdges.has([0, 3].sort().join())
     ) {
-      //    console.log("here some how")
-
       found = true;
       thisTank.last = 8;
       normal.set(0, 1);
-      //stop = true;
     }
 
     //Newaww
@@ -3434,16 +3349,16 @@ function checkCollisionWithTank(thisTank, enemyTank) {
       intersectingEdges.add(sortedEdge.join()); // Store edge as a string for comparison
     }
 
+    //depending on which way collsiion is restict movment in that direction
+    //stops tank from driving over each other
     // Check if edge 0,3 or 3,0 is present
     if (intersectingEdges.has([0, 3].sort().join())) {
-      ////console.log("forward")
       thisTank.moveForward = false;
       thisTank.moveBackward = true;
       thisTank.foundCollision = true;
     }
     // Check if edge 1,2 or 2,1 is present
     else if (intersectingEdges.has([1, 2].sort().join())) {
-      ////console.log("backwards")
       thisTank.moveBackward = false;
       thisTank.moveForward = true;
       thisTank.foundCollision = true;
@@ -3455,7 +3370,6 @@ function checkCollisionWithTank(thisTank, enemyTank) {
       (intersectingEdges.has([0, 3].sort().join()) &&
         intersectingEdges.has([2, 3].sort().join()))
     ) {
-      // //console.log("left")
       thisTank.moveLeft = false;
       thisTank.foundCollision = true;
     }
@@ -3467,25 +3381,21 @@ function checkCollisionWithTank(thisTank, enemyTank) {
       (intersectingEdges.has([1, 2].sort().join()) &&
         intersectingEdges.has([2, 3].sort().join()))
     ) {
-      ////console.log("right")
       thisTank.moveRight = false;
       thisTank.foundCollision = true;
     }
     // Check if edge 0,1 or 1,0 is present
     else if (intersectingEdges.has([0, 1].sort().join())) {
-      ////console.log("right")
       thisTank.moveRight = false; //as of now do not restirct turning
       thisTank.foundCollision = true;
     }
     // Check if edge 2,3 or 3,2 is present
     else if (intersectingEdges.has([2, 3].sort().join())) {
-      ////console.log("left")
       thisTank.moveLeft = false;
       thisTank.foundCollision = true;
     }
     // Check if both (0,1 and 1,2) or (0,3 and 2,3) are present to restrict left turns
   } else if (thisTank.foundCollision === false) {
-    ////console.log("all true")
     thisTank.moveForward = true;
     thisTank.moveRight = true;
     thisTank.moveBackward = true;
@@ -3537,7 +3447,7 @@ function lineIntersect(p1, p2, p3, p4) {
   if (abs(denominator) <= tolerance) {
     // lines are parallel or overlapping
     // check if they are overlapping
-    const threshold = 1; // Set your threshold value here
+    const threshold = 1;
 
     if (
       Math.min(p3.x, p4.x) - threshold <= Math.max(p1.x, p2.x) &&
@@ -3596,7 +3506,6 @@ var bombObj = function (x, y) {
   this.interval = 60;
   this.intervalCount = 0;
   sounds[4].play();
-  
 };
 
 bombObj.prototype.display = function () {
@@ -3620,28 +3529,28 @@ bombObj.prototype.display = function () {
   this.intervalCount++;
   if (framesLeft == 50) {
     sounds[1].play();
-}
+  }
   if (framesLeft <= 0) {
     this.explode(); // Call the explode method
   }
 };
 
 bombObj.prototype.getCornerPoints = function () {
-      // Calculate the coordinates of the four corners
-const corners = [[
-  createVector(this.x, this.y), // Top-left corner
-  createVector(this.x + this.w, this.y), // Top-right corner
-  createVector(this.x + this.w, this.y + this.h), // Bottom-right corner
-  createVector(this.x, this.y + this.h) // Bottom-left corner
-  ]
-];
-    //printCorners(corners); // Use this for debugging if needed
-    return corners;
+  // Calculate the coordinates of the four corners
+  const corners = [
+    [
+      createVector(this.x, this.y), // Top-left corner
+      createVector(this.x + this.w, this.y), // Top-right corner
+      createVector(this.x + this.w, this.y + this.h), // Bottom-right corner
+      createVector(this.x, this.y + this.h), // Bottom-left corner
+    ],
+  ];
+  //printCorners(corners); // Use this for debugging if needed
+  return corners;
 };
 
 bombObj.prototype.explode = function () {
-  //console.log("The bomb has exploded at:", this.x, this.y);
-  explosions.push(new explosionObj(this.x+(this.w/2), this.y+(this.h/2)));
+  explosions.push(new explosionObj(this.x + this.w / 2, this.y + this.h / 2));
   // Calculate the explosion radius
   const explosionRadius = 80;
 
@@ -3649,7 +3558,12 @@ bombObj.prototype.explode = function () {
   for (let i = tilemap.length - 1; i >= 0; i--) {
     const tile = tilemap[i];
     if (tile.t === 1) {
-      const distance = dist(tile.position.x, tile.position.y, this.x+(this.w/2), this.y+(this.h/2));
+      const distance = dist(
+        tile.position.x,
+        tile.position.y,
+        this.x + this.w / 2,
+        this.y + this.h / 2
+      );
       if (distance <= explosionRadius) {
         tilemapChanged = true; //VERY IMPORTANT FOR WALLS
         graph[tile.y / 28][tile.x / 40] = 0;
@@ -3661,7 +3575,12 @@ bombObj.prototype.explode = function () {
   // Check if the tank is within the explosion radius
   if (
     tank &&
-    dist(tank.position.x, tank.position.y, this.x+(this.w/2), this.y+(this.h/2)) <= explosionRadius
+    dist(
+      tank.position.x,
+      tank.position.y,
+      this.x + this.w / 2,
+      this.y + this.h / 2
+    ) <= explosionRadius
   ) {
     explosions.push(new explosionObj(tank.position.x, tank.position.y));
     if (!tank.shield) {
@@ -3678,8 +3597,12 @@ bombObj.prototype.explode = function () {
   for (let i = enemyTanks.length - 1; i >= 0; i--) {
     const enemy = enemyTanks[i];
     if (
-      dist(enemy.position.x, enemy.position.y, this.x+(this.w/2), this.y+(this.h/2)) <=
-      explosionRadius
+      dist(
+        enemy.position.x,
+        enemy.position.y,
+        this.x + this.w / 2,
+        this.y + this.h / 2
+      ) <= explosionRadius
     ) {
       explosions.push(
         new explosionObj(enemyTanks[i].position.x, enemyTanks[i].position.y)
@@ -3721,7 +3644,10 @@ class haltState {
   }
 
   execute(me) {
-    if (dist(me.position.x, me.position.y, me.target.x, me.target.y) < 5 && gameStart) {
+    if (
+      dist(me.position.x, me.position.y, me.target.x, me.target.y) < 5 &&
+      gameStart
+    ) {
       me.changeState(1);
     }
   }
@@ -3771,28 +3697,21 @@ class chaseState {
       dist(tank.position.x, tank.position.y, me.position.x, me.position.y) >
       me.chaseDistance
     ) {
-      // console.log("far")
       me.changeState(3);
     } else {
       if (dist(me.target.x, me.target.y, me.position.x, me.position.y) > 15) {
         this.step.set(me.target.x - me.position.x, me.target.y - me.position.y);
         this.step.normalize();
         this.step.mult(me.speed);
-        //me.position.add(this.step);
-        // console.log("dist", dist(me.target.x, me.target.y, me.position.x, me.position.y))
-        //debug next target location
-        // fill(255, 0, 0);
-        // ellipse(me.target.x, me.target.y, 10, 10);
 
         // Determine direction relative to the tank's orientation
         let targetAngle = this.step.heading();
-        //console.log(degrees(targetAngle))
         let tankAngle = me.rotation; // Assuming me.angle is the current angle of the tank in radians
-        //console.log("non", degrees(me.angleNonAbs))
+
         // Calculate the difference between the target angle and the tank's angle
         let angleDifference = targetAngle - tankAngle;
         angleDifference = atan2(sin(angleDifference), cos(angleDifference));
-        // console.log("angleDifference",degrees(angleDifference))
+
         // Normalize the angle difference to the range [-PI, PI]
         angleDifference =
           ((angleDifference + Math.PI) % (2 * Math.PI)) - Math.PI;
@@ -3801,11 +3720,9 @@ class chaseState {
         if (angleDifference > -Math.PI / 2 && angleDifference < Math.PI / 2) {
           // Target is in front of the tank
           me.forward = true;
-          // console.log("forward");
         } else {
           // Target is behind the tank
           me.backward = true;
-          //console.log("backward");
         }
 
         // Determine the left and right flags based on the angle difference
@@ -3814,14 +3731,12 @@ class chaseState {
           angleDifference < (3 * Math.PI) / 4
         ) {
           // Target is to the left of the tank
-          //console.log("left")sssss
           me.left = true;
         } else if (
           angleDifference < -Math.PI / 4 &&
           angleDifference > (-3 * Math.PI) / 4
         ) {
           // Target is to the right of the tank
-          //console.log("right")
           me.right = true;
         }
 
@@ -3856,7 +3771,6 @@ class wanderState {
       dist(tank.position.x, tank.position.y, me.position.x, me.position.y) <=
       me.chaseDistance
     ) {
-      //console.log("close");
       me.changeState(2);
     } else {
       // Change direction every 60 seconds
@@ -3864,7 +3778,6 @@ class wanderState {
         this.directionIndex = Math.floor(Math.random() * 9);
         this.changeDirectionFrame = frameCount;
       }
-      // console.log("directionIndex", this.directionIndex);
       // Reset all directions to false
       me.forward = false;
       me.backward = false;
@@ -4030,20 +3943,19 @@ var findAStarPath = function (thisTank, x, y) {
 };
 
 function findTraversableTile(x, y) {
- while (graph[x][y] < 0) {
-      if (x + 1 < tilemapHeight && graph[x + 1][y] >= 0) {
-          x = x + 1;
-      } else if (x - 1 >= 0 && graph[x - 1][y] >= 0) {
-          x = x - 1;
-      } else if (y + 1 < tilemapWidth && graph[x][y + 1] >= 0) {
-          y = y + 1;
-      } else if (y - 1 >= 0 && graph[x][y - 1] >= 0) {
-          y = y - 1;
-      } else {
-          // If no adjacent traversable tile is found, return the original coordinates
-          // Or you can choose to handle this case differently
-          return { x, y };
-      }
+  while (graph[x][y] < 0) {
+    if (x + 1 < tilemapHeight && graph[x + 1][y] >= 0) {
+      x = x + 1;
+    } else if (x - 1 >= 0 && graph[x - 1][y] >= 0) {
+      x = x - 1;
+    } else if (y + 1 < tilemapWidth && graph[x][y + 1] >= 0) {
+      y = y + 1;
+    } else if (y - 1 >= 0 && graph[x][y - 1] >= 0) {
+      y = y - 1;
+    } else {
+      // If no adjacent traversable tile is found, return the original coordinates
+      return { x, y };
+    }
   }
   return { x, y };
 }
@@ -4068,23 +3980,26 @@ function updateEnemyTanks() {
     let thisTank = enemyTanks[tankToUpdateIndex];
     let initialI = floor((thisTank.position.y - 40) / 28);
     let initialJ = floor((thisTank.position.x - 28) / 40);
-    
+
     // Find traversable tiles for tank's current position
     let { x: i, y: j } = findTraversableTile(initialI, initialJ);
-    
+
     // Recalculate the A* path only if the final destination has changed
     initGraph(thisTank, i, j);
     finalDest.x = tank.position.x - 40;
     finalDest.y = tank.position.y - 28;
-    
+
     // Find traversable tiles for the target position
     let targetX = floor(finalDest.y / 28);
     let targetY = floor(finalDest.x / 40);
-    let { x: targetPosX, y: targetPosY } = findTraversableTile(targetX, targetY);
-    
+    let { x: targetPosX, y: targetPosY } = findTraversableTile(
+      targetX,
+      targetY
+    );
+
     targetPos.x = targetPosX;
     targetPos.y = targetPosY;
-    
+
     thisTank.pathFound = 0;
     thisTank.pathLen = 0;
     findAStarPath(thisTank, i, j);
@@ -4096,7 +4011,7 @@ function updateEnemyTanks() {
       thisTank.changeState(2);
     }
   }
- // }
+  // }
 }
 
 //power ups
@@ -4119,8 +4034,7 @@ class shieldPowerUpObj {
   executePowerUp(thisTank) {
     thisTank.shield = true;
     thisTank.shieldFrame = frameCount;
-        sounds[8].play();
-
+    sounds[8].play();
   }
   getCornerPoints() {
     // Calculate the coordinates of the four corners
@@ -4148,7 +4062,6 @@ class healthPowerUpObj {
     push(); // Save the current drawing state
     translate(this.x, this.y); // Move the origin to this.x and this.y
     image(assets[21], -20, -20, 40, 40);
-
 
     pop(); // Restore the original drawinwg state
   }
@@ -4183,7 +4096,6 @@ class gattlingPowerUpObj {
     push(); // Save the current drawing state
     translate(this.x, this.y); // Move the origin to this.x and this.y
     image(assets[23], -20, -20, 40, 40);
-
 
     pop(); // Restore the original drawinwg state
   }
