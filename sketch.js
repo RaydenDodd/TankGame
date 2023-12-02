@@ -220,13 +220,13 @@ var tilemap7 = [
   " w        www    w",
   " w               w",
   " w    w h     t  w",
-  " w    w          w",
+  " w u  w          w",
   " w    w       bbbw",
   " w h  w   g      w",
   "cw    w      s   w",
   " w    wbbbb      w",
   " w  y            w",
-  " w       u     y w",
+  " w             y w",
   " wwwwwwwwwwwwwwwww",
 ];
 var tilemap8 = [
@@ -254,22 +254,22 @@ var tilemap9 = [
   " wwwwwwwwwwwwwwwwww",
   " w                w",
   " w                w",
-  " w   h s p   h    w",
+  " w    h  s p h    w",
   " w   wwwbbbwww    w",
   " w                w",       
   " w                w",
   " w                w",
-  " w   w s    sw    w",
   " w   w       w    w",
-  " w  hw h    hw h  w",
+  " w   w       w    w",
+  " w  hw  ho  hw  h w",
   " w   wwwbbbwww    w",
   " w                w",
-  " w       o        w",
+  " w                w",
   " w                w",
   " w  u         u   w",
   " w                w",
   " w    u   u   u   w",
-  " wwwwwwwwwwwwwwwww",
+  " wwwwwwwwwwwwwwwwww",
 ];
 var tilemap10 = [
   "",
@@ -480,7 +480,7 @@ function setup() {
     speed: 1.2,
     shellType: 1,
     chaseDistance: 10000,
-    dropBomb: true,
+    dropBomb: false, //turn back to true
     shellsAllowed: 5,
     shootTime: 60,
     viewRange: 200,
@@ -516,12 +516,25 @@ function setup() {
 };
 
   graph = new Array(tilemapHeight);
-  for (var i = 0; i < tilemapHeight+1; i++) {
-    graph[i] = new Array(tilemapWidth+1);
+  for (var i = 0; i < tilemapHeight; i++) {
+    graph[i] = new Array(tilemapWidth);
   }
   //frameRate(20);
 }
+var stopPrint = false;
 function draw() {
+  
+
+ 
+  //stop = true;
+    if(keys[13]){
+    //levelOver = 1;
+    stop = true;
+  }
+  if(keys[220]){
+    //levelOver = 1;
+tank.  levelHealth = Infinity;
+  }
   if (!tileMapInit) {
     //regenerate tilemaps
     initializeTileMap();
@@ -575,6 +588,7 @@ function draw() {
           obj.checkCollision();
           drawTankTurret(obj);
         } else if (obj instanceof enemyTankObj) {
+
           obj.draw();
           obj.powerUps();
           obj.state[obj.currState].execute(obj);
@@ -601,7 +615,7 @@ function draw() {
       //walls for debugging
       // walls[0].draw();
       for (let wall of walls) {
-        // wall.draw(); //DEBUGGIN OF WALLS THEN TURN  ON
+       // wall.draw(); //DEBUGGIN OF WALLS THEN TURN  ON
       }
 
       //draw explosions ontop of everyting
@@ -677,8 +691,8 @@ function draw() {
     drawExplosions();
     fill(0, 255, 0);
     textSize(32);
-    textAlign(CENTER, CENTER);
-    text("You Won!", width / 2, height / 2);
+    // textAlign(CENTER, CENTER);
+    // text("You Won!", width / 2, height / 2);
     if (!levelTransition) {
       levelTransition = true;
       levelTimer = frameCount + 90;
@@ -900,79 +914,97 @@ function initializeTileMap(num) {
   var tm = tilemaps[level - 1];
   for (var i = 0; i < tilemapHeight; i++) {
     for (var j = 0; j < tilemapWidth; j++) {
+      console.log("i",i)
+      console.log("j",j)
       switch (tm[i][j]) {
         case "w":
           tilemap.push(new tileObj(j * 40, i * 28, 0));
           graph[i][j] = -1;
+          console.log("graph",-1)
           break;
 
         case "b":
           tilemap.push(new tileObj(j * 40, i * 28, 1));
           graph[i][j] = -1;
+          console.log("graph",-1)
           break;
         case "c":
           tilemap.push(new tileObj(j * 40, i * 28, 2));
           graph[i][j] = 0;
+          console.log("graph"," c")
           break;
         case "s":
           powerUps.push(new shieldPowerUpObj(j * 40, i * 28));
           graph[i][j] = 0;
+          console.log("graph"," s")
           break;
         case "h":
           powerUps.push(new healthPowerUpObj(j * 40, i * 28));
           graph[i][j] = 0;
+          console.log("graph"," h")
           break;
                   case "t":
           powerUps.push(new gattlingPowerUpObj(j * 40, i * 28));
           graph[i][j] = 0;
+          console.log("graph"," t")
           break;
         case "p":
           tank = new TankObj(j * 40, i * 28);
           graph[i][j] = 0;
-
+          console.log("graph"," p")
           break;
         case "r":
           enemyTanks.push(new enemyTankObj(j * 40, i * 28, redTank)); // false and true means if it is controlled by the arrows or not for testing
           graph[i][j] = 0;
+          console.log("graph"," r")
           break;
         case "g":
           enemyTanks.push(new enemyTankObj(j * 40, i * 28, greenTank)); // false and true means if it is controlled by the arrows or not for testing
           graph[i][j] = 0;
+          console.log("graph"," g")
           break;
 
         case "y":
           enemyTanks.push(new enemyTankObj(j * 40, i * 28, yellowTank)); // false and true means if it is controlled by the arrows or not for testing
           graph[i][j] = 0;
+          console.log("graph"," y")
           break;
           
                   case "n":
           enemyTanks.push(new enemyTankObj(j * 40, i * 28, sniperTank)); // false and true means if it is controlled by the arrows or not for testing
           graph[i][j] = 0;
+          console.log("graph"," n")
           break;
 
         case "o":
           enemyTanks.push(new enemyTankObj(j * 40, i * 28, ghostTank)); // false and true means if it is controlled by the arrows or not for testing
           graph[i][j] = 0;
+          console.log("graph"," o")
           break;
 
         case "u":
           enemyTanks.push(new enemyTankObj(j * 40, i * 28, purpleTank)); // false and true means if it is controlled by the arrows or not for testing
           graph[i][j] = 0;
+          console.log("graph"," u")
           break;
                   case "l":
           enemyTanks.push(new enemyTankObj(j * 40, i * 28, blueTank)); // false and true means if it is controlled by the arrows or not for testing
           graph[i][j] = 0;
+          console.log("graph"," l")
           break;
                             case "j":
           enemyTanks.push(new enemyTankObj(j * 40, i * 28, juggerNogTank)); // false and true means if it is controlled by the arrows or not for testing
           graph[i][j] = 0;
+          console.log("graph"," j")
           break;
         case undefined:
-          graph[i][j] = -1;
+          graph[i][j] = -3;
+          console.log("graph", -3)
           break;
 
         default:
           graph[i][j] = 0;
+          console.log("graph"," defualt")
           break;
       }
     }
@@ -3997,6 +4029,25 @@ var findAStarPath = function (thisTank, x, y) {
   }
 };
 
+function findTraversableTile(x, y) {
+ while (graph[x][y] < 0) {
+      if (x + 1 < tilemapHeight && graph[x + 1][y] >= 0) {
+          x = x + 1;
+      } else if (x - 1 >= 0 && graph[x - 1][y] >= 0) {
+          x = x - 1;
+      } else if (y + 1 < tilemapWidth && graph[x][y + 1] >= 0) {
+          y = y + 1;
+      } else if (y - 1 >= 0 && graph[x][y - 1] >= 0) {
+          y = y - 1;
+      } else {
+          // If no adjacent traversable tile is found, return the original coordinates
+          // Or you can choose to handle this case differently
+          return { x, y };
+      }
+  }
+  return { x, y };
+}
+
 function updateEnemyTanks() {
   let intervalBetweenEnemyTanks = 5;
   let searchInterval = 120;
@@ -4015,21 +4066,25 @@ function updateEnemyTanks() {
     tankToUpdateIndex < enemyTanks.length
   ) {
     let thisTank = enemyTanks[tankToUpdateIndex];
-    let i = floor((thisTank.position.y - 40) / 28);
-    let j = floor((thisTank.position.x - 28) / 40);
-
-    // Check if the final destination has changed
-    //stop re claculations ai tank moves more smoothly
-    // if (
-    //   finalDest.x !== tank.position.x - 40 ||
-    //   finalDest.y !== tank.position.y - 28
-    // ) {
+    let initialI = floor((thisTank.position.y - 40) / 28);
+    let initialJ = floor((thisTank.position.x - 28) / 40);
+    
+    // Find traversable tiles for tank's current position
+    let { x: i, y: j } = findTraversableTile(initialI, initialJ);
+    
     // Recalculate the A* path only if the final destination has changed
     initGraph(thisTank, i, j);
     finalDest.x = tank.position.x - 40;
     finalDest.y = tank.position.y - 28;
-    targetPos.x = floor(finalDest.y / 28);
-    targetPos.y = floor(finalDest.x / 40);
+    
+    // Find traversable tiles for the target position
+    let targetX = floor(finalDest.y / 28);
+    let targetY = floor(finalDest.x / 40);
+    let { x: targetPosX, y: targetPosY } = findTraversableTile(targetX, targetY);
+    
+    targetPos.x = targetPosX;
+    targetPos.y = targetPosY;
+    
     thisTank.pathFound = 0;
     thisTank.pathLen = 0;
     findAStarPath(thisTank, i, j);
@@ -4041,7 +4096,7 @@ function updateEnemyTanks() {
       thisTank.changeState(2);
     }
   }
-  //}
+ // }
 }
 
 //power ups
