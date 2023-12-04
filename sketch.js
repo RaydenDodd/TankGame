@@ -531,12 +531,10 @@ function setup() {
 function draw() {
   //Cheat CODE press enter to skip level
   if (keys[13]) {
-    //levelOver = 1;
-    stop = true;
+    levelOver = 1;
   }
   //Cheat CODE press back slash to never die
   if (keys[220]) {
-    //levelOver = 1;
     tank.levelHealth = Infinity;
   }
   if (!tileMapInit) {
