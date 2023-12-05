@@ -1,16 +1,43 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/addons/p5.sound.min.js"></script>
-    <link rel="stylesheet" type="text/css" href="style.css">
-    <meta charset="utf-8" />
+<head>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/addons/p5.sound.min.js"></script>
+  <link rel="stylesheet" type="text/css" href="style.css">
+  <meta charset="utf-8" />
+  <style>
+    /* Add custom styles here */
+    #title-container {
+      text-align: center;
+      color: #b99723; /* New text color */
+      position: absolute;
+      width: 100%;
+      top: 10px; 
+    }
+    #sketch-holder {
+      position: relative; 
+    }
+    h1, h2 {
+      margin: 0; 
+      text-shadow:
+        -1px -1px 0 #000,
+        1px -1px 0 #000,
+        -1px 1px 0 #000,
+        1px 1px 0 #000; /* Black text outline */
+    }
+  </style>
+</head>
+<body>
+  <div id="sketch-holder">
+    <div id="title-container">
+      <h1>Tanks</h1> <!-- Title -->
+      <h2>Made by Rayden Dodd and Tyler Rodgers</h2> <!-- Subtitle -->
+    </div>
+  </div>
 
-  </head>
-  <body>
-    <main>
-    </main>
-    <div id="sketch-holder"></div>
-    <script src="sketch.js"></script>
-  </body>
+  <main>
+  </main>
+
+  <script src="sketch.js"></script>
+</body>
 </html>
