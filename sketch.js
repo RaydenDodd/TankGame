@@ -36,7 +36,7 @@ var level = 1;
 var lives = 3;
 var numberOfLevels = 11;
 var walls = [];
-var tracks = [];
+let trackLayer;
 var levelTransition = false;
 var levelTimer = 0;
 var gameOver = false;
@@ -388,6 +388,13 @@ function setup() {
   //createCanvas(800, 600);
   let canvas = createCanvas(800, 600); // Set your desired size
   canvas.parent("sketch-holder");
+  // resetGame calls setup again. Reuse the same transparent tread layer.
+  if (!trackLayer) {
+    trackLayer = createGraphics(width, height);
+    trackLayer.noStroke();
+    trackLayer.fill(0, 0, 0, 50);
+  }
+  trackLayer.clear();
   //resizeCanvas(windowWidth, windowHeight);
   angleMode(RADIANS);
   if (!music) {
@@ -553,10 +560,7 @@ function draw() {
       //background
       loadBackground();
       image(backgroundCanvas, 0, 0);
-
-      for (let i = 0; i < tracks.length; i++) {
-        tracks[i].draw();
-      }
+      image(trackLayer, 0, 0);
 
       //print bombs
       for (let i = 0; i < bombs.length; i++) {
@@ -761,7 +765,7 @@ function resetLevel() {
   tilemap = [];
   powerUps = [];
   shieldTime = 600;
-  clearTracks();
+  trackLayer.clear();
 }
 //reset game
 function resetGame() {
@@ -789,7 +793,6 @@ function resetGame() {
   level = 1;
   lives = 3;
   walls = [];
-  tracks = [];
   levelTransition = false;
   levelTimer = 0;
   gameOver = false;
@@ -798,18 +801,11 @@ function resetGame() {
   setup();
 }
 
-function clearTracks() {
-  tracks = [];
-  tank.intializeTracks();
-}
-
-//draw explossions so they can happen after the game is paused
+// Explosions keep animating during level transitions.
 function drawExplosions() {
-  //draw explosions ontop of everyting
-  for (var i = 0; i < explosions.length; i++) {
+  for (let i = explosions.length - 1; i >= 0; i--) {
     explosions[i].draw();
-    if (explosions[i].explodeTime < frameCount) {
-      //boom
+    if (explosions[i].timeLeft <= 0) {
       explosions.splice(i, 1);
     }
   }
@@ -1211,9 +1207,7 @@ class TankObj {
     );
     this.colorSecondOrginal = this.colorSecond;
 
-    //trakcs
     this.track = new TrackObj();
-    tracks.push(this.track);
 
     //powerups
     this.currentFrameShield = frameCount; //for flashing of tank color
@@ -1733,11 +1727,6 @@ class TankObj {
       this.last = -1;
     }
   }
-
-  intializeTracks() {
-    this.track = new TrackObj();
-    tracks.push(this.track);
-  }
 }
 
 //draw all tanks turrets
@@ -1800,15 +1789,13 @@ function slideForward(y, rotation, angle) {
 }
 
 class TrackObj {
-  constructor(tankWidth) {
+  constructor() {
     this.trackSpacing = 5; // Spacing between individual tire treads
-    this.tracksInside = []; // Array to store individual track positions
-    this.tracksOutside = [];
+    // The layer stores the trail. Only the last two positions affect spacing.
     this.lastTrackInside = null;
     this.lastTrackOutside = null;
   }
 
-  // Function to update the track positions based on tank movement
   // Function to update the track positions based on tank movement
   update(x, y, moving, tankRotation, tankAngle, angle) {
     if (moving) {
@@ -1831,8 +1818,6 @@ class TrackObj {
         layerOffset = map(angle, 0, HALF_PI, 10, 0);
       }
 
-      // Calculate the radius of the turning circle for the inside and outside tracks
-
       // Calculate track positions for the inside and outside
       let insideTrackX =
         x + insideOffsetX + cos(tankRotation) * -0 - sin(tankRotation) * -15;
@@ -1844,8 +1829,6 @@ class TrackObj {
       let outsideTrackY =
         y + layerOffset + sin(tankRotation) * -0 + cos(tankRotation) * 15;
 
-      // Determine the last track position
-
       // Check for inside track placement
       if (
         !this.lastTrackInside ||
@@ -1856,8 +1839,8 @@ class TrackObj {
           this.lastTrackInside.y
         ) >= this.trackSpacing
       ) {
-        // Place the inside track
-        this.tracksInside.push({ x: insideTrackX, y: insideTrackY });
+        trackLayer.rect(insideTrackX, insideTrackY, 5, 5);
+        this.lastTrackInside = { x: insideTrackX, y: insideTrackY };
       }
 
       // Check for outside track placement
@@ -1870,26 +1853,9 @@ class TrackObj {
           this.lastTrackOutside.y
         ) >= this.trackSpacing
       ) {
-        // Place the outside track
-        this.tracksOutside.push({ x: outsideTrackX, y: outsideTrackY });
+        trackLayer.rect(outsideTrackX, outsideTrackY, 5, 5);
+        this.lastTrackOutside = { x: outsideTrackX, y: outsideTrackY };
       }
-      this.lastTrackInside = this.tracksInside[this.tracksInside.length - 1];
-      this.lastTrackOutside = this.tracksOutside[this.tracksOutside.length - 1];
-    } else {
-      this.lastTrack = null;
-    }
-  }
-
-  // Function to draw the tracks
-  draw() {
-    fill(0, 0, 0, 50); // Color of the tire treads
-    for (let i = 0; i < this.tracksInside.length; i++) {
-      var trackI = this.tracksInside[i];
-      rect(trackI.x, trackI.y, 5, 5);
-    }
-    for (let i = 0; i < this.tracksOutside.length; i++) {
-      var trackO = this.tracksOutside[i];
-      rect(trackO.x, trackO.y, 5, 5);
     }
   }
 }
@@ -2593,8 +2559,7 @@ class enemyTankObj {
     this.colorSecondOrginal = this.colorSecond;
     this.currentFrameShield = frameCount;
     this.angleNonAbs = 0;
-    this.track = new TrackObj(x, y, 60);
-    tracks.push(this.track);
+    this.track = new TrackObj();
     this.last = -1;
 
     //states
