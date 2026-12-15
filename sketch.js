@@ -384,6 +384,15 @@ function mouseReleased() {
   shoot = false;
 }
 
+// Share one clock across all tanks. The four clips last 132-166 ms.
+let nextTreadSound = 0;
+function playTreadSound() {
+  const audio = getAudioContext();
+  if (audio.state !== "running" || audio.currentTime < nextTreadSound) return;
+  nextTreadSound = audio.currentTime + 0.09;
+  sounds[9 + Math.floor(Math.random() * 4)].play();
+}
+
 function setup() {
   //createCanvas(800, 600);
   let canvas = createCanvas(800, 600); // Set your desired size
@@ -399,6 +408,10 @@ function setup() {
   angleMode(RADIANS);
   if (!music) {
     music = true;
+    // Keep the music out of the effects compressor and leave room in the mix.
+    sounds[7].disconnect();
+    sounds[7].connect(getAudioContext().destination);
+    outputVolume(0.65);
     sounds[7].setVolume(0.3);
     sounds[7].loop();
   }
@@ -1557,8 +1570,7 @@ class TankObj {
       if (this.moving === 1 && this.currentFrame < frameCount - 10) {
         this.trackPosition *= -1;
         this.currentFrame = frameCount;
-        var randomIndex = Math.floor(Math.random() * (13 - 9) + 9);
-        sounds[randomIndex].play();
+        playTreadSound();
       }
 
       //Handle angle needed for 3d parts of tank
@@ -2969,8 +2981,7 @@ class enemyTankObj {
         if (this.currentFrameM < frameCount - trackAnimationInterval) {
           this.trackPosition *= -1;
           this.currentFrameM = frameCount;
-          var randomIndex = Math.floor(Math.random() * (13 - 9) + 9);
-          sounds[randomIndex].play();
+          playTreadSound();
         }
       }
 
